@@ -13,9 +13,9 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.view.Display;
 import android.widget.Toast;
-import com.example.autocast.AutoConnectSession;
-import com.example.autocast.BluetoothSyncSession;
 import com.hudcenter.app.BootGuard;
+import com.hudcenter.app.Coordinator;
+import com.hudcenter.app.HomeActivity;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -29,7 +29,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Shared state and all cross-display launching. Main thread only. */
-final class Hud implements DisplayManager.DisplayListener {
+public final class Hud implements DisplayManager.DisplayListener {
     static final int CAR = Display.DEFAULT_DISPLAY;
     /** Gap between two launches so the first task move settles before the second. */
     private static final long STEP_MS = 700;
@@ -37,13 +37,18 @@ final class Hud implements DisplayManager.DisplayListener {
     /** Miracast can drop and return while connecting; wait until it has settled. */
     private static final long RESTORE_MS = 4000;
 
+    /** How often to look again while the connection part is still busy. */
+    private static final long WAIT_MS = 1000;
+    /** Let the app settle on the HUD before the speed circle and VietMap are drawn over it. */
+    private static final long OVERLAY_MS = 1500;
+
     private static final long RESTORE_WINDOW_MS = 10 * 60_000;
     private static final int MAX_RESTORES = 3;
     private long restoreWindow;
     private int restores;
 
     private static Hud instance;
-    static Hud get(Context c) {
+    public static Hud get(Context c) {
         if (instance == null) instance = new Hud(c.getApplicationContext());
         return instance;
     }
@@ -103,9 +108,10 @@ final class Hud implements DisplayManager.DisplayListener {
     private void restoreExtend() {
         if (!restore || !wantExtend || extend || hudApp == null || hudDisplay() == null) return;
         if (BootGuard.isSafeMode(ctx)) { log("Chế độ an toàn: không tự vào Extend"); return; }
-        // The connection part is still tapping through Settings: wait until it has finished.
-        if (AutoConnectSession.INSTANCE.isActive(ctx) || BluetoothSyncSession.INSTANCE.isActive(ctx)) {
-            main.postDelayed(restoreExtend, RESTORE_MS);
+        // HUD, then Bluetooth, then Extend: the connection part may still be tapping through Settings.
+        if (Coordinator.isConnecting(ctx)) {
+            main.removeCallbacks(restoreExtend);
+            main.postDelayed(restoreExtend, WAIT_MS);
             return;
         }
         // A HUD that keeps dropping must not make us move apps back and forth forever.
@@ -118,7 +124,7 @@ final class Hud implements DisplayManager.DisplayListener {
 
     /** Opens our own screen, always on the touch display. */
     void openController() {
-        launch(new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), CAR, "HUD Center");
+        launch(HomeActivity.intent(ctx, HomeActivity.TAB_DISPLAY), CAR, "HUD Center");
     }
 
     private int bootCount() { return Settings.Global.getInt(ctx.getContentResolver(), Settings.Global.BOOT_COUNT, 0); }
@@ -149,11 +155,15 @@ final class Hud implements DisplayManager.DisplayListener {
     private void warn(String s) { log(s); Toast.makeText(ctx, s, Toast.LENGTH_LONG).show(); }
 
     void save() {
+        store();
+        syncOverlays();
+    }
+
+    private void store() {
         prefs.edit().putBoolean("speedOnHud", speedOnHud).putBoolean("autoStart", autoStart)
                 .putBoolean("vietmapOnHud", vietmapOnHud).putBoolean("restore", restore).putBoolean("wantExtend", wantExtend)
                 .putString("hudApp", hudApp).putBoolean("extend", extend)
                 .putString("onHud", String.join("\n", onHud)).putInt("boot", bootCount()).apply();
-        syncOverlays();
         changed();
     }
 
@@ -162,7 +172,7 @@ final class Hud implements DisplayManager.DisplayListener {
         Display d = extend && speedOnHud ? hudDisplay() : null;
         ctx.sendBroadcast(new Intent("com.hudswitch.action.OVERLAY_TARGET").setPackage(ctx.getPackageName())
                 .putExtra("displayId", d == null ? -1 : d.getDisplayId()));
-        if (MirrorService.instance != null) MirrorService.instance.sync();
+        if (VietmapMirror.instance != null) VietmapMirror.instance.sync();
     }
 
     boolean isListed(String component) { return listed.contains(component); }
@@ -183,7 +193,12 @@ final class Hud implements DisplayManager.DisplayListener {
     int buttonY(int fallback) { return prefs.getInt("buttonY", fallback); }
     void saveButton(int x, int y) { prefs.edit().putInt("buttonX", x).putInt("buttonY", y).apply(); }
 
-    boolean isExtend() { return extend; }
+    public boolean isExtend() { return extend; }
+    public boolean isAutoStart() { return autoStart; }
+    public void setAutoStart(boolean on) { autoStart = on; save(); }
+    public String logText() { return log.toString(); }
+    public String hudAppLabel() { return hudApp == null ? null : label(hudApp); }
+    public void toggle(Context activity) { FloatService.toggle(this, () -> Picker.show(activity, false)); }
 
     Display[] displays() { return ctx.getSystemService(DisplayManager.class).getDisplays(); }
 
@@ -263,7 +278,12 @@ final class Hud implements DisplayManager.DisplayListener {
         extend = wantExtend = true;
         onHud.remove(app);
         onHud.add(app);
-        save();
+        store();
+        Coordinator.note(ctx, "Extend: " + label(app) + " lên HUD");
+        main.postDelayed(() -> {
+            syncOverlays();
+            if (extend && speedOnHud) Coordinator.note(ctx, "Vòng tốc độ sang HUD");
+        }, this, OVERLAY_MS);
     }
 
     /** Empties the HUD so Android mirrors again. The current HUD app is moved last, so it ends on top. */

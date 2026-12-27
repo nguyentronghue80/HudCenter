@@ -14,6 +14,8 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
+import com.hudcenter.app.BootGuard
+import com.hudcenter.app.Coordinator
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -23,19 +25,18 @@ import kotlin.concurrent.thread
 /** Khu vuc nut bam cua ban chan doan trong trang cai dat. */
 object DiagnosticExporter {
 
-    fun bind(activity: Activity) {
-        val card = activity.findViewById<View>(R.id.cardDiagnostic)
+    fun bind(activity: Activity, card: View) {
         if (!BuildConfig.DIAGNOSTIC) return
         card.visibility = View.VISIBLE
-        activity.findViewById<TextView>(R.id.textDiagnosticAdb).text =
+        card.findViewById<TextView>(R.id.textDiagnosticAdb).text =
             DiagnosticRecorder.adbSummary(activity)
-        activity.findViewById<View>(R.id.buttonDiagnosticSave)
+        card.findViewById<View>(R.id.buttonDiagnosticSave)
             .setOnClickListener { export(activity, share = false) }
-        activity.findViewById<View>(R.id.buttonDiagnosticShare)
+        card.findViewById<View>(R.id.buttonDiagnosticShare)
             .setOnClickListener { export(activity, share = true) }
-        activity.findViewById<View>(R.id.buttonDiagnosticDeveloper)
+        card.findViewById<View>(R.id.buttonDiagnosticDeveloper)
             .setOnClickListener { openDeveloperOptions(activity) }
-        activity.findViewById<View>(R.id.buttonDiagnosticClear).setOnClickListener {
+        card.findViewById<View>(R.id.buttonDiagnosticClear).setOnClickListener {
             AlertDialog.Builder(activity)
                 .setMessage(R.string.diagnostic_clear_confirm)
                 .setNegativeButton(R.string.cancel, null)
@@ -50,11 +51,13 @@ object DiagnosticExporter {
     private fun export(activity: Activity, share: Boolean) {
         DiagnosticRecorder.snapshot(activity, "export")
         val context = activity.applicationContext
+        val boots = BootGuard.history(context).joinToString("\n")
+        val steps = Coordinator.timeline().joinToString("\n")
         thread {
             val result = runCatching {
                 val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-                val name = "AutoCastHUD_nhatky_$stamp.txt"
-                val text = DiagnosticLog.readAll(context)
+                val name = "HudCenter_nhatky_$stamp.txt"
+                val text = "KHOI DONG\n$boots\n\nCAC BUOC\n$steps\n\n" + DiagnosticLog.readAll(context)
                 if (share) shareIntent(context, name, text) else save(context, name, text)
             }
             activity.runOnUiThread {

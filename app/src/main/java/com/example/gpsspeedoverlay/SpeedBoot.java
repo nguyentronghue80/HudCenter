@@ -1,18 +1,17 @@
 package com.example.gpsspeedoverlay;
 
 import android.Manifest;
-import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
 
-public class BootReceiver extends BroadcastReceiver {
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        String action = intent == null ? "(null)" : intent.getAction();
+/** Bat vong toc do khi box khoi dong. Chay duoc ca truoc khi mo khoa may. */
+public final class SpeedBoot {
+    private SpeedBoot() {}
 
+    public static void start(Context context, String action) {
         // Ghi lai tung lan receiver thuc su duoc Android/firmware goi.
         // Muc nay rat huu ich de phan biet loi code voi firmware chan BOOT_COMPLETED.
         Prefs.saveBootStatus(context, action, "Đã nhận sự kiện khởi động; đang kiểm tra điều kiện...");

@@ -31,6 +31,7 @@ import android.view.MotionEvent;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowMetrics;
+import com.hudcenter.app.HomeActivity;
 
 public class SpeedOverlayService extends Service {
     public static final String ACTION_REFRESH = "com.example.gpsspeedoverlay.REFRESH";
@@ -377,9 +378,7 @@ public class SpeedOverlayService extends Service {
     }
 
     private void openSettings() {
-        Intent i = new Intent(this, MainActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        startActivity(i);
+        startActivity(HomeActivity.intent(this, HomeActivity.TAB_SPEED));
     }
 
     private void startGps() {
@@ -424,7 +423,7 @@ public class SpeedOverlayService extends Service {
     }
 
     private Notification buildNotification() {
-        Intent open = new Intent(this, MainActivity.class);
+        Intent open = HomeActivity.intent(this, HomeActivity.TAB_SPEED);
         PendingIntent pi = PendingIntent.getActivity(
                 this,
                 0,

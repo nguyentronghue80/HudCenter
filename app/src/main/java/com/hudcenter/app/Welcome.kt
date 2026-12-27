@@ -84,10 +84,12 @@ object Welcome {
     private fun setFloatingVisibility(value: Int) =
         floating.forEach { it.get()?.visibility = value }
 
-    fun showAtBoot(context: Context) {
+    fun showAtBoot(context: Context): Boolean {
         val now = SystemClock.elapsedRealtime()
-        if (!isEnabled(context) || bootShownAt > 0L && now - bootShownAt < REPEAT_GUARD_MS) return
-        if (show(context)) bootShownAt = now
+        if (!isEnabled(context) || bootShownAt > 0L && now - bootShownAt < REPEAT_GUARD_MS) return false
+        if (!show(context)) return false
+        bootShownAt = now
+        return true
     }
 
     /**
@@ -96,8 +98,7 @@ object Welcome {
      */
     fun bootWaitMs(context: Context): Long {
         if (!isEnabled(context) || !Settings.canDrawOverlays(context)) return 0L
-        // Hai BootReceiver khong co thu tu chac chan: chua hien thi doi du thoi gian.
-        if (bootShownAt == 0L) return DURATION_MS + 1_000L
+        if (bootShownAt == 0L) return 0L
         return (bootShownAt + DURATION_MS + 1_000L - SystemClock.elapsedRealtime())
             .coerceAtLeast(0L)
     }

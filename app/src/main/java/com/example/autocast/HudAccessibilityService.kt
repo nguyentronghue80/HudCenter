@@ -13,7 +13,13 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import com.hudcenter.app.BootGuard
+import com.hudcenter.app.Coordinator
+import com.hudswitch.test.VietmapMirror
 
+/**
+ * Dich vu Tro nang duy nhat cua app: thao tac tren trang Cast / Bluetooth trong mot phien ket noi,
+ * va cho phan Hien thi muon quyen chup man hinh de chieu cua so noi VietMap ([VietmapMirror]).
+ */
 class HudAccessibilityService : AccessibilityService() {
 
     private val handler = Handler(Looper.getMainLooper())
@@ -27,6 +33,7 @@ class HudAccessibilityService : AccessibilityService() {
 
     // Chi dung cho ban chan doan: ghi lai luc gio he thong bi chinh.
     private var clockReceiver: BroadcastReceiver? = null
+    private var mirror: VietmapMirror? = null
 
     private val scanRunnable = object : Runnable {
         override fun run() {
@@ -37,6 +44,8 @@ class HudAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        mirror?.close()
+        mirror = VietmapMirror(this)
         if (BuildConfig.DIAGNOSTIC) {
             DiagnosticRecorder.snapshot(this, "service_connected")
             if (clockReceiver == null) {
@@ -90,6 +99,8 @@ class HudAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         clockReceiver?.let { unregisterReceiver(it) }
         clockReceiver = null
+        mirror?.close()
+        mirror = null
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -128,6 +139,8 @@ class HudAccessibilityService : AccessibilityService() {
                 .ifBlank { AppPreferences.getPreferredHudName(this) }
             DiagnosticLog.log(this, "HUD_TIMEOUT mode=$mode target=$preferredTarget")
             DiagnosticRecorder.snapshot(this, "hud_timeout")
+            Coordinator.note(this, "Hết giờ: không nối/ngắt được HUD")
+            Coordinator.onConnectionFinished(this, false)
             AutoConnectSession.clear(this)
             showTimeoutMessageOnce(mode, silent, preferredTarget)
             // Khong day nguoi dung ve Home neu ho da chuyen sang app khac.
@@ -516,6 +529,7 @@ class HudAccessibilityService : AccessibilityService() {
     private fun completeHudConnect(targetName: String) {
         DiagnosticLog.log(this, "HUD_CONNECT_COMPLETE target=$targetName")
         BootGuard.mark(this, "HUD vừa nối xong, chuyển sang Bluetooth")
+        Coordinator.note(this, "HUD đã nối: $targetName")
         DiagnosticRecorder.snapshot(this, "hud_connected")
         val silent = AutoConnectSession.isSilent(this)
         AutoConnectSession.clear(this)
@@ -534,7 +548,7 @@ class HudAccessibilityService : AccessibilityService() {
             return
         }
 
-        finishWholeOperation(true, targetName)
+        finishWholeOperation(true)
     }
 
     private fun completeHudDisconnect(targetName: String) {
@@ -558,7 +572,7 @@ class HudAccessibilityService : AccessibilityService() {
             return
         }
 
-        finishWholeOperation(false, targetName)
+        finishWholeOperation(false)
     }
 
     // ---------------------------------------------------------------------
@@ -948,8 +962,8 @@ class HudAccessibilityService : AccessibilityService() {
     private fun completeBluetoothSync() {
         val mode = BluetoothSyncSession.mode(this)
         val hudConnected = BluetoothSyncSession.hudConnected(this)
-        val hudName = BluetoothSyncSession.hudName(this)
         BootGuard.mark(this, "Bluetooth xong")
+        Coordinator.note(this, "Bluetooth xong")
 
         if (mode == BluetoothSyncSession.Mode.CONNECT) {
             val volumeSet = BluetoothHelper.setMediaVolumeToMaximum(this)
@@ -967,7 +981,6 @@ class HudAccessibilityService : AccessibilityService() {
         bluetoothStateQueryInFlight = false
         finishWholeOperation(
             connected = hudConnected,
-            hudName = hudName,
             afterBluetoothConnect = mode == BluetoothSyncSession.Mode.CONNECT
         )
     }
@@ -977,7 +990,6 @@ class HudAccessibilityService : AccessibilityService() {
         val target = BluetoothSyncSession.target(this)
             .ifBlank { AppPreferences.getBluetoothDeviceName(this) }
         val hudConnected = BluetoothSyncSession.hudConnected(this)
-        val hudName = BluetoothSyncSession.hudName(this)
 
         DiagnosticLog.log(this, "BT_TIMEOUT mode=$mode target=$target")
         BluetoothSyncSession.clear(this)
@@ -997,7 +1009,8 @@ class HudAccessibilityService : AccessibilityService() {
             Toast.LENGTH_LONG
         ).show()
 
-        finishWholeOperation(hudConnected, hudName)
+        Coordinator.note(this, "Bluetooth không phản hồi, bỏ qua")
+        finishWholeOperation(hudConnected)
     }
 
     // ---------------------------------------------------------------------
@@ -1079,10 +1092,9 @@ class HudAccessibilityService : AccessibilityService() {
 
     private fun finishWholeOperation(
         connected: Boolean,
-        hudName: String?,
         afterBluetoothConnect: Boolean = false
     ) {
-        OperationSignals.sendFinished(this, connected, hudName)
+        Coordinator.onConnectionFinished(this, connected)
 
         if (afterBluetoothConnect &&
             AppPreferences.getPostBluetoothConnectAction(this) ==
@@ -1095,7 +1107,6 @@ class HudAccessibilityService : AccessibilityService() {
     }
 
     private fun openConfiguredAppAfterBluetooth() {
-        ActivityRegistry.closeSettingsIfOpen()
         val appName = AppPreferences.getPostBluetoothAppName(this)
 
         handler.postDelayed({
@@ -1112,7 +1123,6 @@ class HudAccessibilityService : AccessibilityService() {
     }
 
     private fun closeAllVisibleScreens() {
-        ActivityRegistry.closeSettingsIfOpen()
         handler.postDelayed(
             { performGlobalAction(GLOBAL_ACTION_HOME) },
             650L

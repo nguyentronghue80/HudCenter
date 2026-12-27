@@ -41,6 +41,13 @@ public class FloatService extends Service {
         }
     }
 
+    /** Brings the button back after the box boots or the app is updated. */
+    public static void startAtBoot(Context c) {
+        Hud hud = Hud.get(c);
+        if (!hud.autoStart) hud.log("Nút nổi: tự khởi động đang tắt");
+        else hud.log(start(c) ? "Đã bật nút nổi" : "KHÔNG bật được nút nổi");
+    }
+
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override public int onStartCommand(Intent i, int flags, int id) { return START_STICKY; }

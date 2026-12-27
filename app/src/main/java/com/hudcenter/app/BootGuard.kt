@@ -96,6 +96,13 @@ object BootGuard {
         Log.i("HudCenterBoot", line.toString())
     }
 
+    /** Da nhan tin hieu khoi dong. Nho theo tung lan khoi dong, de app bi goi lai giua chung khong phai doi nua. */
+    fun markBootSignal(context: Context) =
+        prefs(context).edit().putInt("signalBoot", bootCount(context)).apply()
+
+    fun hasBootSignal(context: Context): Boolean =
+        prefs(context).getInt("signalBoot", -2) == bootCount(context)
+
     /** Ghi dau truoc mot viec nang, de sau khi box sap van biet app dang lam gi. */
     @JvmStatic
     fun mark(context: Context, what: String) {

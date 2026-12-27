@@ -17,3 +17,5 @@ app/build
 *.keystore
 *.p12
 keystore.properties
+# Ban sao ma nguon cu, da co trong lich su git
+*_source.zip

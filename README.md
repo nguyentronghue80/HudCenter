@@ -1,4 +1,4 @@
-# HUD Center 0.3
+# HUD Center 0.4
 
 Gộp ba ứng dụng cho Android box trên ô tô (Android 13):
 
@@ -15,29 +15,35 @@ Gộp ba ứng dụng cho Android box trên ô tô (Android 13):
 ## Lời chào chủ xe
 
 Khi box khởi động, app hiện hình xe Captiva, tên chủ xe (mặc định "Anh Huệ") và một lời chúc ngẫu nhiên trong 8 giây;
-chạm để đóng sớm. Đổi tên, tắt hoặc xem thử ở màn hình chính. Phần kết nối HUD tự đợi lời chào đóng rồi mới chạy.
+chạm để đóng sớm. Đổi tên và xem thử ở mục Lời chào, bật / tắt ở Trang chính. Phần kết nối HUD tự đợi lời chào đóng rồi mới chạy.
 
 - Lời chúc: danh sách `WISHES` trong `Welcome.kt`.
 - Hình được dựng từ ảnh xe `art/crop.png` bằng `python art/make.py art` (cần `opencv-python`, `numpy`, `Pillow`), rồi lưu thành `res/drawable-nodpi/welcome_*.webp`.
 
 ## Chống khởi động lại liên tiếp
 
-`BootGuard` ghi mỗi lần box khởi động và việc app làm ngay trước đó (màn hình chính > Nhật ký khởi động).
+`BootGuard` ghi mỗi lần box khởi động và việc app làm ngay trước đó (mục Nhật ký).
 Sau hai lần khởi động lại sớm liên tiếp (chạy dưới 4 phút), lần kế tiếp vào chế độ an toàn: không tự nối HUD,
 không tự vào Extend. Lần khởi động sau đó lại bình thường nếu box đã chạy ổn định.
 
-## Lộ trình
+## Thứ tự khi khởi động
 
-1. **Bản 0.1–0.3 (hiện tại):** ba phần nằm trong một app, cách hoạt động giữ như cũ.
-2. Gộp hai dịch vụ Trợ năng và ba bộ khởi động.
-3. Điều phối thứ tự: nối HUD → Bluetooth → Extend → vòng tốc độ.
-4. Một màn hình cài đặt chung.
+`BootReceiver` là bộ khởi động duy nhất, `Coordinator` giữ thứ tự: lời chào → nối HUD → Bluetooth → Extend → vòng tốc độ
+và VietMap sang HUD. Extend chỉ chạy khi phần kết nối đã xong (hoặc hết giờ), nên hai phần không tranh nhau màn hình.
+Các bước và giờ chạy nằm ở mục Nhật ký, và có trong file nhật ký khi xuất ra.
+
+## Cấu trúc
+
+- `HomeActivity`: màn hình duy nhất, mỗi mục là một `Panel` (Trang chính, Kết nối, Hiển thị, Tốc độ, Lời chào, Nhật ký).
+- `Permissions`: xin mọi quyền ở một chỗ.
+- `HudAccessibilityService`: dịch vụ Trợ năng duy nhất; `VietmapMirror` chạy bên trong nó.
+- Mã nguồn bản 0.3 (trước khi gộp): tag `v0.3`.
 
 ## Cài lên box
 
 1. Tắt hoặc gỡ ba app cũ. Màn hình chính của HUD Center nhắc nếu app cũ còn bật.
 2. Cài APK, rồi cấp quyền: hiển thị trên ứng dụng khác, vị trí (Cho phép mọi lúc), Thiết bị ở gần.
-3. Trong Trợ năng, bật **cả hai** dịch vụ `HUD Center – Tự chọn HUD và Bluetooth` và `HUD Center – chiếu cửa sổ nổi`.
+3. Trong Trợ năng, bật dịch vụ `HUD Center – Nối HUD, Bluetooth và chiếu VietMap` (từ 0.4 chỉ còn một dịch vụ).
    Nếu bị mờ: Cài đặt > Ứng dụng > HUD Center > ⋮ > Cho phép chế độ cài đặt bị hạn chế.
 4. Đặt lại các tùy chọn; cài đặt của app cũ không tự chuyển sang.
 

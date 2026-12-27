@@ -3,6 +3,7 @@ package com.hudswitch.test;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -17,7 +18,6 @@ import android.os.Looper;
 import android.view.Display;
 import android.view.View;
 import android.view.WindowManager;
-import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.util.ArrayList;
@@ -29,9 +29,10 @@ import java.util.Set;
 /**
  * Shows a live copy of VietMap Live's floating windows on the HUD. Android will not let us move
  * another app's window to a different display, so we find it, screenshot it and redraw that part.
+ * Runs inside the app's only accessibility service. Main thread only.
  */
-public class MirrorService extends AccessibilityService {
-    static MirrorService instance;
+public final class VietmapMirror {
+    static VietmapMirror instance;
     /** Android 13 allows a screenshot every 333 ms; stay clear of that to keep the box cool. */
     private static final long INTERVAL_MS = 500;
     /** Anything larger is the app itself, not a floating window. */
@@ -40,9 +41,11 @@ public class MirrorService extends AccessibilityService {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::tick;
     private final Set<String> packages = new HashSet<>();
-    private Hud hud;
+    private final AccessibilityService service;
+    private final Hud hud;
     private CopyView view;
-    private WindowManager hudWm, carWm;
+    private final WindowManager carWm;
+    private WindowManager hudWm;
     private int shownOn = -1;
     private boolean active;
     /** A screenshot was asked for and has not come back: never queue a second one. */
@@ -51,22 +54,20 @@ public class MirrorService extends AccessibilityService {
     private static final long PENDING_LIMIT_MS = 5000;
     private String lastFound = "";
 
-    @Override protected void onServiceConnected() {
+    public VietmapMirror(AccessibilityService s) {
+        service = s;
+        hud = Hud.get(s);
+        carWm = s.getSystemService(WindowManager.class);
         instance = this;
-        hud = Hud.get(this);
-        carWm = getSystemService(WindowManager.class);
         hud.log("Quyền Trợ năng: đã bật");
         sync();
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
-    @Override public void onInterrupt() { }
-
-    @Override public void onDestroy() {
-        instance = null;
+    /** The accessibility service is going away. */
+    public void close() {
+        if (instance == this) instance = null;
         stop();
-        if (hud != null) hud.log("Quyền Trợ năng: đã tắt");
-        super.onDestroy();
+        hud.log("Quyền Trợ năng: đã tắt");
     }
 
     /** Starts or stops copying to match the current mode and settings. */
@@ -76,7 +77,7 @@ public class MirrorService extends AccessibilityService {
         if (active && shownOn == d.getDisplayId()) return;
         stop();
         findPackages();
-        Context c = createDisplayContext(d).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null);
+        Context c = service.createDisplayContext(d).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null);
         hudWm = c.getSystemService(WindowManager.class);
         view = new CopyView(c);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-1, -1,
@@ -115,9 +116,10 @@ public class MirrorService extends AccessibilityService {
 
     private void findPackages() {
         packages.clear();
-        for (ResolveInfo r : getPackageManager().queryIntentActivities(
+        PackageManager pm = service.getPackageManager();
+        for (ResolveInfo r : pm.queryIntentActivities(
                 new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0))
-            if (isVietmap(r.activityInfo.packageName) || isVietmap(r.loadLabel(getPackageManager())))
+            if (isVietmap(r.activityInfo.packageName) || isVietmap(r.loadLabel(pm)))
                 packages.add(r.activityInfo.packageName);
     }
 
@@ -126,7 +128,7 @@ public class MirrorService extends AccessibilityService {
         main.postDelayed(tick, INTERVAL_MS);
         Rect screen = carWm.getMaximumWindowMetrics().getBounds();
         List<Rect> found = new ArrayList<>();
-        for (AccessibilityWindowInfo w : getWindows()) { // default display only
+        for (AccessibilityWindowInfo w : service.getWindows()) { // default display only
             AccessibilityNodeInfo root = w.getRoot();
             CharSequence pkg = root == null ? null : root.getPackageName();
             if (pkg == null ? !isVietmap(w.getTitle()) : !packages.contains(pkg.toString()) && !isVietmap(pkg)) continue;
@@ -141,8 +143,8 @@ public class MirrorService extends AccessibilityService {
         pending = true;
         askedAt = now;
         CopyView target = view;
-        takeScreenshot(Display.DEFAULT_DISPLAY, getMainExecutor(), new TakeScreenshotCallback() {
-            @Override public void onSuccess(ScreenshotResult s) {
+        service.takeScreenshot(Display.DEFAULT_DISPLAY, service.getMainExecutor(), new AccessibilityService.TakeScreenshotCallback() {
+            @Override public void onSuccess(AccessibilityService.ScreenshotResult s) {
                 pending = false;
                 try (HardwareBuffer b = s.getHardwareBuffer()) {
                     if (active && target == view) target.show(Bitmap.wrapHardwareBuffer(b, s.getColorSpace()), found, screen);

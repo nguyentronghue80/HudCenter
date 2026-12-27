@@ -17,6 +17,8 @@ import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import com.hudcenter.app.Coordinator
+import com.hudcenter.app.HomeActivity
 import com.hudcenter.app.Welcome
 
 class PromptActivity : Activity() {
@@ -33,7 +35,6 @@ class PromptActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setBackgroundDrawableResource(android.R.color.transparent)
-        ActivityRegistry.closeSettingsIfOpen()
 
         DiagnosticRecorder.snapshot(this, "prompt_open")
         determinePromptMode()
@@ -47,7 +48,7 @@ class PromptActivity : Activity() {
         if (!Settings.canDrawOverlays(this)) {
             if (source() == Source.MANUAL) {
                 startActivity(
-                    MainActivity.createSettingsIntent(
+                    HomeActivity.settingsIntent(
                         context = this,
                         returnToPrompt = true
                     )
@@ -74,6 +75,7 @@ class PromptActivity : Activity() {
     }
 
     override fun onDestroy() {
+        if (source() == Source.BOOT) Coordinator.onPromptClosed()
         handler.removeCallbacksAndMessages(null)
         countDownTimer?.cancel()
         removeOverlay()
@@ -203,7 +205,7 @@ class PromptActivity : Activity() {
             countDownTimer?.cancel()
             removeOverlay()
             startActivity(
-                MainActivity.createSettingsIntent(
+                HomeActivity.settingsIntent(
                     context = this,
                     returnToPrompt = true
                 )
@@ -290,7 +292,7 @@ class PromptActivity : Activity() {
 
     private fun openAccessibilitySetup() {
         startActivity(
-            MainActivity.createSettingsIntent(
+            HomeActivity.settingsIntent(
                 context = this,
                 returnToPrompt = true,
                 showAccessibilitySetup = true
