@@ -1,0 +1,19 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+app/build
+
+.kotlin
+*.apk
+*.aab
+# Khoa ky app: khong bao gio dua len GitHub
+*.jks
+*.keystore
+*.p12
+keystore.properties

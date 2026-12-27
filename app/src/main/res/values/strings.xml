@@ -1,0 +1,126 @@
+<resources>
+    <string name="app_name">HUD Center</string>
+
+    <string name="settings_title">Cài đặt kết nối HUD</string>
+    <string name="settings_description">Các thay đổi được lưu tự động. Khi bấm Kết nối / ngắt HUD, cửa sổ hỏi vẫn hoạt động theo trạng thái kết nối hiện tại.</string>
+
+    <string name="overlay_permission_title">1. Quyền hiển thị trên ứng dụng khác</string>
+    <string name="overlay_permission_granted">Đã được cấp quyền</string>
+    <string name="overlay_permission_missing">Chưa được cấp quyền</string>
+    <string name="grant_permission">Cấp quyền</string>
+
+    <string name="accessibility_status_title">2. Dịch vụ hỗ trợ thao tác</string>
+    <string name="accessibility_enabled">Đã bật</string>
+    <string name="accessibility_disabled">Chưa bật</string>
+    <string name="enable_accessibility">Bật dịch vụ hỗ trợ</string>
+    <string name="open_accessibility_settings">Mở cài đặt hỗ trợ</string>
+    <string name="accessibility_summary">Dịch vụ chỉ thao tác trong một phiên kết nối hoặc ngắt kết nối do ứng dụng khởi tạo. Ngoài phiên đó, dịch vụ ở trạng thái chờ và không tự bấm.</string>
+
+    <string name="auto_connect_title">3. Tự động chọn HUD ưu tiên</string>
+    <string name="auto_connect_summary">Khi bật, ứng dụng tìm tên HUD ưu tiên trước. Tên mặc định ban đầu là C2-LITE-5A50F9 và có thể thay đổi.</string>
+    <string name="preferred_hud_label">Tên HUD ưu tiên</string>
+    <string name="fallback_display_title">Màn hình thay thế</string>
+    <string name="fallback_display_summary">Nếu không thấy HUD ưu tiên sau một khoảng chờ, ứng dụng sẽ thử màn hình thay thế đã chọn. Chọn thủ công để giữ danh sách Cast mở cho bạn tự chọn.</string>
+    <string name="fallback_manual_selection">Tự chọn từ danh sách Cast</string>
+    <string name="refresh_displays">Làm mới danh sách màn hình</string>
+    <string name="scanning_displays">Đang tìm các màn hình trình chiếu…</string>
+    <string name="no_displays_found">Chưa phát hiện màn hình nào. Hãy bật HUD rồi bấm “Làm mới danh sách màn hình”.</string>
+    <string name="displays_found_count">Đã phát hiện %1$d màn hình có thể trình chiếu.</string>
+
+    <string name="bluetooth_sync_title">4. Tự động kết nối Bluetooth theo HUD</string>
+    <string name="bluetooth_sync_summary">Khi bật, HUD kết nối thì ứng dụng tự kết nối thiết bị Bluetooth đã pair; HUD ngắt thì tự ngắt Bluetooth. Sau khi Bluetooth kết nối, âm lượng media được đặt lên mức tối đa.</string>
+    <string name="bluetooth_device_label">Tên thiết bị Bluetooth</string>
+    <string name="bluetooth_paired_note">Thiết bị phải được pair trước trong Android. Mặc định: Logitech BT Adapter.</string>
+    <string name="bluetooth_permission_granted">Quyền Thiết bị ở gần: Đã cấp</string>
+    <string name="bluetooth_permission_missing">Quyền Thiết bị ở gần: Chưa cấp</string>
+    <string name="grant_bluetooth_permission">Cấp quyền Thiết bị ở gần</string>
+    <string name="bluetooth_permission_required">Cần cấp quyền “Thiết bị ở gần” để ứng dụng nhận diện và đồng bộ thiết bị Bluetooth đã pair.</string>
+    <string name="bluetooth_permission_denied">Chưa được cấp quyền Thiết bị ở gần nên tính năng tự đồng bộ Bluetooth đã được tắt.</string>
+    <string name="bluetooth_permission_denied_ui_fallback">Chưa được cấp quyền Thiết bị ở gần. Ứng dụng vẫn sẽ thử kết nối/ngắt Bluetooth bằng Dịch vụ hỗ trợ thao tác.</string>
+    <string name="bluetooth_accessibility_required">Dịch vụ hỗ trợ thao tác chưa được bật nên không thể tự kết nối/ngắt Bluetooth.</string>
+    <string name="bluetooth_not_available">Thiết bị Android này không hỗ trợ Bluetooth.</string>
+    <string name="bluetooth_is_off">Bluetooth đang tắt. Không thể đồng bộ Bluetooth theo HUD.</string>
+    <string name="bluetooth_device_not_paired">Không tìm thấy thiết bị đã pair có tên “%1$s”.</string>
+    <string name="bluetooth_device_paired">Đã tìm thấy thiết bị đã pair: %1$s</string>
+    <string name="bluetooth_device_unknown">Chưa thể kiểm tra thiết bị đã pair.</string>
+    <string name="bluetooth_settings_unavailable">Không thể mở phần cài đặt Bluetooth.</string>
+    <string name="bluetooth_connect_timeout">Không thể tự kết nối Bluetooth với “%1$s”.</string>
+    <string name="bluetooth_disconnect_timeout">Không thể tự ngắt kết nối Bluetooth với “%1$s”.</string>
+    <string name="bluetooth_volume_max_failed">Bluetooth đã kết nối nhưng không thể đặt âm lượng media lên mức tối đa.</string>
+    <string name="post_bt_connect_action_title">Sau khi kết nối Bluetooth</string>
+    <string name="post_bt_connect_action_summary">Bạn có thể chọn trước hành động và nhập tên ứng dụng ngay cả khi tính năng Bluetooth đang tắt. Hành động sẽ được thực hiện sau khi Bluetooth kết nối thành công và âm lượng media được đặt lên tối đa.</string>
+    <string name="post_bt_connect_home">Về màn hình Home (mặc định)</string>
+    <string name="post_bt_connect_open_app">Mở ứng dụng</string>
+    <string name="post_bt_app_name_label">Tên ứng dụng cần mở</string>
+    <string name="post_bt_app_not_found">Không tìm thấy ứng dụng “%1$s”. Ứng dụng sẽ trở về màn hình Home.</string>
+
+    <string name="auto_start_title">5. Tự chạy khi khởi động</string>
+    <string name="auto_start_summary">Tự thực hiện kết nối hoặc hiển thị câu hỏi sau khi Android box khởi động, tùy chế độ bên dưới.</string>
+    <string name="boot_connect_mode_title">Chế độ khi tự khởi động</string>
+    <string name="boot_connect_mode_summary">Chỉ áp dụng khi thiết bị tự khởi động ứng dụng. Khi bạn bấm Kết nối / ngắt HUD, cửa sổ hỏi vẫn luôn xuất hiện.</string>
+    <string name="boot_connect_silent">Tự kết nối không cần hỏi</string>
+    <string name="boot_connect_ask">Hỏi trước khi kết nối</string>
+    <string name="boot_delay_title">6. Thời gian chờ sau khi khởi động</string>
+    <string name="auto_close_title">7. Tự đóng cửa sổ hỏi</string>
+    <string name="save_automatic">Các lựa chọn được lưu tự động.</string>
+
+    <string name="setting_button">Setting</string>
+    <string name="prompt_title">CHIẾU MÀN HÌNH HUD</string>
+    <string name="prompt_message">Bạn có muốn chiếu HUD không?</string>
+    <string name="disconnect_prompt_title">NGẮT KẾT NỐI HUD</string>
+    <string name="disconnect_prompt_message">Bạn có muốn ngắt kết nối HUD không?</string>
+    <string name="yes">CÓ</string>
+    <string name="no">KHÔNG</string>
+    <string name="close_after_seconds">Tự đóng sau %1$d giây</string>
+    <string name="no_auto_close">Không tự đóng</string>
+
+    <string name="permission_required_message">Ứng dụng cần quyền “Hiển thị trên ứng dụng khác” để cửa sổ hỏi luôn nổi trên cùng.</string>
+    <string name="permission_required_title">Cần cấp quyền</string>
+    <string name="accessibility_required_title">Bật dịch vụ hỗ trợ thao tác</string>
+    <string name="accessibility_required_message">Để tự động thao tác với %1$s, hãy mở mục Hỗ trợ tiếp cận và bật dịch vụ “HUD Center – Tự chọn HUD và Bluetooth”. Sau khi bạn quay lại, ứng dụng sẽ tiếp tục yêu cầu đang chờ.</string>
+    <string name="accessibility_not_enabled">Dịch vụ hỗ trợ chưa được bật nên ứng dụng chưa thể tự thao tác.</string>
+    <string name="accessibility_service_label">HUD Center – Tự chọn HUD và Bluetooth</string>
+    <string name="accessibility_service_description">Trong phiên do ứng dụng khởi tạo, dịch vụ thao tác trên trang Cast và Bluetooth để chọn HUD hoặc thiết bị Bluetooth mà người dùng đã cấu hình, rồi tự dừng thao tác khi hoàn tất.</string>
+    <string name="cancel">Hủy</string>
+
+    <string name="cast_settings_unavailable">Thiết bị không có trang cài đặt Cast riêng. Ứng dụng đã mở phần cài đặt màn hình thay thế.</string>
+    <string name="cannot_open_settings">Không thể mở phần cài đặt trên thiết bị này.</string>
+    <string name="prompt_show_failed">Không thể hiển thị cửa sổ nổi. Hãy kiểm tra lại quyền của ứng dụng.</string>
+    <string name="hud_selected">Đã chọn %1$s. Đang chờ thiết bị kết nối…</string>
+    <string name="hud_connected">Đã kết nối với %1$s.</string>
+    <string name="hud_disconnected">Đã ngắt kết nối %1$s.</string>
+    <string name="hud_generic_name">HUD</string>
+    <string name="hud_not_found">Không tìm thấy %1$s trong thời gian cho phép. Danh sách Cast vẫn được giữ mở để bạn lựa chọn màn hình khác.</string>
+    <string name="hud_disconnect_timeout">Chưa thể xác nhận đã ngắt kết nối. Danh sách Cast vẫn được giữ mở để bạn thao tác thủ công.</string>
+    <string name="silent_error_auto_select_disabled">Không thể tự kết nối: chức năng “Tự động chọn HUD ưu tiên” đang tắt.</string>
+    <string name="silent_error_accessibility_disabled">Không thể tự kết nối: dịch vụ hỗ trợ thao tác chưa được bật.</string>
+    <string name="silent_hud_not_found">Không thể tự kết nối với %1$s. Hãy kiểm tra HUD, Wi-Fi và tên thiết bị ưu tiên.</string>
+
+    <string name="delay_0">Hiển thị ngay</string>
+    <string name="delay_5">5 giây</string>
+    <string name="delay_10">10 giây</string>
+    <string name="delay_20">20 giây</string>
+    <string name="delay_30">30 giây</string>
+    <string name="close_10">10 giây</string>
+    <string name="close_15">15 giây</string>
+    <string name="close_30">30 giây</string>
+    <string name="close_60">60 giây</string>
+    <string name="close_never">Không tự đóng</string>
+    <string name="version_format">Phiên bản %1$s</string>
+
+    <string name="diagnostic_title">8. Chẩn đoán</string>
+    <string name="diagnostic_summary">Nhật ký ghi nội dung trang Cast và Bluetooth trong lúc kết nối hoặc ngắt, gồm cả tên thiết bị ở gần. Nhật ký chỉ rời khỏi máy khi bạn tự chia sẻ.</string>
+    <string name="diagnostic_save">Lưu nhật ký vào thư mục Download</string>
+    <string name="diagnostic_share">Chia sẻ nhật ký</string>
+    <string name="diagnostic_developer">Mở Tùy chọn nhà phát triển</string>
+    <string name="diagnostic_developer_unavailable">Box không cho mở Tùy chọn nhà phát triển.</string>
+    <string name="diagnostic_clear">Xóa nhật ký</string>
+    <string name="diagnostic_clear_confirm">Xóa toàn bộ nhật ký chẩn đoán? Không thể khôi phục.</string>
+    <string name="diagnostic_cleared">Đã xóa nhật ký.</string>
+    <string name="diagnostic_saved">Đã lưu: %1$s</string>
+    <string name="diagnostic_failed">Không xuất được nhật ký: %1$s</string>
+
+    <!-- Tu HUD Switch -->
+    <string name="mirror_label">HUD Center – chiếu cửa sổ nổi</string>
+    <string name="mirror_desc">Khi ở chế độ Extend, chiếu bản sao cửa sổ nổi của VietMap Live lên HUD. Chỉ chụp màn hình trong lúc cửa sổ đó đang hiện; hình không được lưu lại hay gửi đi đâu.</string>
+</resources>

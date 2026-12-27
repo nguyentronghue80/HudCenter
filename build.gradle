@@ -1,0 +1,17 @@
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+    id 'org.jetbrains.kotlin.android' version '2.0.21' apply false
+}
+
+// Tuong thich voi mot so ban Android Studio/Kotlin plugin co the yeu cau
+// task prepareKotlinBuildScriptModel trong tung module khi dong bo Gradle.
+gradle.projectsEvaluated {
+    allprojects {
+        if (tasks.findByName('prepareKotlinBuildScriptModel') == null) {
+            tasks.register('prepareKotlinBuildScriptModel') {
+                group = 'ide'
+                description = 'Compatibility task for Android Studio Gradle sync.'
+            }
+        }
+    }
+}
