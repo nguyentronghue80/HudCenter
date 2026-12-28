@@ -57,7 +57,7 @@
     <string name="accessibility_required_message">Để tự động thao tác với %1$s, hãy mở mục Hỗ trợ tiếp cận và bật dịch vụ “HUD Center – Nối HUD, Bluetooth và chiếu VietMap”. Nếu dòng đó bị mờ: Cài đặt > Ứng dụng > HUD Center > ⋮ > Cho phép chế độ cài đặt bị hạn chế. Sau khi bạn quay lại, ứng dụng sẽ tiếp tục yêu cầu đang chờ.</string>
     <string name="accessibility_not_enabled">Dịch vụ hỗ trợ chưa được bật nên ứng dụng chưa thể tự thao tác.</string>
     <string name="accessibility_service_label">HUD Center – Nối HUD, Bluetooth và chiếu VietMap</string>
-    <string name="accessibility_service_description">Trong phiên do ứng dụng khởi tạo, dịch vụ thao tác trên trang Cast và Bluetooth để chọn HUD hoặc thiết bị Bluetooth mà người dùng đã cấu hình, rồi tự dừng thao tác khi hoàn tất. Khi bật VietMap trong Extend, dịch vụ đọc nhãn bong bóng để vẽ trên HUD. Chế độ Tự động có thể chụp màn hình khi thiếu dữ liệu. Chế độ Chỉ đọc không chụp ảnh. Ảnh được xử lý tại máy, không lưu hay gửi đi.</string>
+    <string name="accessibility_service_description">Trong phiên do ứng dụng khởi tạo, dịch vụ thao tác trên trang Cast và Bluetooth để chọn HUD hoặc thiết bị Bluetooth mà người dùng đã cấu hình, rồi tự dừng thao tác khi hoàn tất. Khi bật VietMap trong Extend, chế độ biển giới hạn chụp màn hình để chiếu vùng biển tròn. Chế độ đọc dùng nhãn của bong bóng. Chế độ Tự động có thể chụp màn hình khi thiếu dữ liệu. Chế độ Chỉ đọc không chụp ảnh. Ảnh được xử lý tại máy, không lưu hay gửi đi.</string>
     <string name="cancel">Hủy</string>
 
     <string name="cast_settings_unavailable">Thiết bị không có trang cài đặt Cast riêng. Ứng dụng đã mở phần cài đặt màn hình thay thế.</string>

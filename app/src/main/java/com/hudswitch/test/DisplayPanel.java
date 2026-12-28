@@ -30,7 +30,7 @@ public final class DisplayPanel extends Panel {
     private Hud hud;
     private LinearLayout root, displayList;
     private TextView verdict, logView;
-    private Button vmMode;
+    private Button vmMode, calibrate;
     private TextView vmStatus;
     private Button duplicate, extend, pickHud, floating, speed, vietmap, restore, access, shortList;
     private TextView overlayNote;
@@ -76,7 +76,8 @@ public final class DisplayPanel extends Panel {
                 .setSingleChoiceItems(new String[]{
                     "Tự động • dùng ảnh nếu không đọc được",
                     "Chỉ đọc trực tiếp • không chụp ảnh",
-                    "Chỉ dùng ảnh • như bản 0.4"
+                    "Ảnh toàn bong bóng • như bản 0.4",
+                    "Chỉ biển giới hạn tốc độ • cắt ảnh"
                 }, hud.vietMode, (dialog, index) -> {
                     hud.vietMode = index;
                     dialog.dismiss();
@@ -88,6 +89,8 @@ public final class DisplayPanel extends Panel {
                 .setMessage(m == null ? "Hãy bật Trợ năng cho HUD Center." : m.diagnostic())
                 .setPositiveButton("Đóng", null).show();
         }));
+        calibrate = button("Căn biển • xem trước và chỉnh kích thước", v -> adjustSign());
+        row(calibrate);
         vmStatus = text(15);
         row(restore);
         overlayNote = text(15);
@@ -139,7 +142,8 @@ public final class DisplayPanel extends Panel {
         mark(extend, hud.isExtend());
         speed.setText("Vòng tốc độ GPS khi Extend\nhiện ở " + (hud.speedOnHud ? "HUD" : "MÀN HÌNH XE"));
         vietmap.setText("VietMap Live khi Extend\nhiện ở " + (hud.vietmapOnHud ? "HUD" : "MÀN HÌNH XE"));
-        vmMode.setText("Nguồn VietMap\n" + (hud.vietMode == 1 ? "Chỉ đọc trực tiếp" : hud.vietMode == 2 ? "Chỉ dùng ảnh" : "Tự động"));
+        calibrate.setVisibility(hud.vietMode == SignCrop.MODE ? View.VISIBLE : View.GONE);
+        vmMode.setText("Nguồn VietMap\n" + (hud.vietMode == SignCrop.MODE ? "Chỉ biển giới hạn" : hud.vietMode == 1 ? "Chỉ đọc trực tiếp" : hud.vietMode == 2 ? "Ảnh toàn bong bóng" : "Tự động"));
         vmStatus.setText(!hud.vietmapOnHud ? "VietMap trên HUD đang tắt" :
                 VietmapMirror.instance == null ? "Cần bật Trợ năng" : VietmapMirror.instance.status);
         int n = hud.listedCount();
@@ -188,6 +192,63 @@ public final class DisplayPanel extends Panel {
 
     private static void mark(Button b, boolean active) {
         b.setBackgroundTintList(ColorStateList.valueOf(active ? Color.rgb(0, 131, 143) : Color.rgb(66, 74, 80)));
+    }
+
+    private void adjustSign() {
+        int[] before = hud.crop.clone();
+        VietmapMirror mirror = VietmapMirror.instance;
+        LinearLayout body = new LinearLayout(host);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(dp(20),dp(6),dp(20),dp(6));
+        View preview = new View(host) {
+            @Override protected void onDraw(android.graphics.Canvas canvas) {
+                canvas.drawColor(Color.rgb(17,24,32));
+                if (mirror != null) mirror.previewSign(canvas,getWidth(),getHeight());
+            }
+        };
+        body.addView(preview,new LinearLayout.LayoutParams(-1,dp(90)));
+        TextView note = new TextView(host);
+        note.setText("Xem trước khi bật Extend và bong bóng VietMap. Căn sao cho thấy trọn viền đỏ của biển bên phải.");
+        body.addView(note);
+        String[] names = {"Tâm ngang", "Tâm dọc", "Đường kính vùng cắt", "Kích thước trên HUD"};
+        int[] min = {0,0,35,50}, max = {100,100,100,300};
+        android.widget.SeekBar[] bars = new android.widget.SeekBar[4];
+        for (int i=0;i<4;i++) {
+            final int index=i;
+            TextView label = new TextView(host);
+            label.setText(names[i]+" • "+hud.crop[i]+"%");
+            body.addView(label);
+            android.widget.SeekBar bar = bars[i] = new android.widget.SeekBar(host);
+            bar.setMin(min[i]);
+            bar.setMax(max[i]);
+            bar.setProgress(hud.crop[i]);
+            bar.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+                public void onStartTrackingTouch(android.widget.SeekBar s) {}
+                public void onStopTrackingTouch(android.widget.SeekBar s) {}
+                public void onProgressChanged(android.widget.SeekBar s,int value,boolean user) {
+                    hud.crop[index]=value;
+                    label.setText(names[index]+" • "+value+"%");
+                    if (mirror!=null) mirror.redraw();
+                }
+            });
+            body.addView(bar,new LinearLayout.LayoutParams(-1,dp(42)));
+        }
+        ScrollView scroll = new ScrollView(host);
+        scroll.addView(body);
+        boolean[] saved = {false};
+        androidx.appcompat.app.AlertDialog dialog = new androidx.appcompat.app.AlertDialog.Builder(host)
+                .setTitle("Căn biển giới hạn tốc độ").setView(scroll)
+                .setPositiveButton("Lưu",(a,b)-> { saved[0]=true; hud.save(); })
+                .setNegativeButton("Hủy",null).setNeutralButton("Mặc định",null).create();
+        dialog.setOnDismissListener(x -> {
+            if (!saved[0]) System.arraycopy(before,0,hud.crop,0,4);
+            if (mirror != null) mirror.attachPreview(null);
+        });
+        dialog.show();
+        if (mirror != null) mirror.attachPreview(preview);
+        dialog.getButton(-3).setOnClickListener(x -> {
+            for (int j=0;j<bars.length;j++) bars[j].setProgress(SignCrop.DEFAULTS[j]);
+        });
     }
 
     private void toggleFloat() {

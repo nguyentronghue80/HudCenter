@@ -1,3 +1,24 @@
+# HUD Center 0.6 • Chỉ biển giới hạn tốc độ
+
+Bản này thay đổi phần chiếu VietMap Live khi dùng Extend. Mã nguồn và APK 0.5 vẫn ở thư mục HudCenter_v0_5. APK 0.6 dùng cùng mã gói, tăng versionCode lên 6. Giữ lại bản cũ không đảm bảo Android cho cài hạ phiên bản mà vẫn giữ cài đặt.
+
+## Cách dùng trên Android Box 13
+
+1. Khi xe đỗ, cài cập nhật APK 0.6 và kiểm tra Trợ năng của HUD Center. Mở thanh bong bóng ngang VietMap Live trên màn hình xe, để toàn bộ thanh trong màn hình, không để cửa sổ khác che lên.
+2. Kết nối HUD, chọn Extend, bật VietMap Live khi Extend. Trong Hiển thị → Nguồn VietMap chọn Chỉ biển giới hạn tốc độ. Bản 0.6 tự chọn mục này khi nâng từ Tự động hoặc Ảnh. Nếu đang dùng Chỉ đọc trực tiếp, lựa chọn đó được giữ để tránh tự bật chụp ảnh.
+3. Chọn Căn biển. Khung xem trước là phần ảnh sẽ đưa lên HUD. Mặc định tâm ở 83% chiều ngang, 50% chiều cao của bong bóng, đường kính 96% chiều cao. Căn sao cho thấy đủ cả viền đỏ và không lẫn số tốc độ GPS. Nếu chỉ thấy ! trên VietMap thì HUD cũng phải hiện !.
+4. Kích thước trên HUD mặc định 125%, có thể chỉnh từ 50% đến 300%. Mục này thay đổi kích thước trên HUD, giữ nguyên vùng lấy ảnh. Bấm Lưu để giữ cài đặt, Hủy để quay lại hoặc Mặc định để căn lại.
+5. Khi di chuyển bong bóng, vị trí biển trên HUD đi theo vị trí tương đối trên màn hình xe. Muốn xem cả thanh, chọn Ảnh toàn bong bóng.
+
+## Phạm vi và kiểm tra
+
+- Dùng ảnh thật, không nhận dạng ký tự hoặc suy đoán giá trị biển. API Trợ năng của Android 13 vẫn lấy khung hình màn hình chính. Chỉ phần tròn trong vùng đã căn được vẽ, không lưu ảnh ra tệp. Chế độ biển không duyệt cây nhãn VietMap. Tần suất yêu cầu chụp tối đa 2 lần/giây.
+- Ứng dụng cần đúng một cửa sổ VietMap nằm trọn trong màn hình, có tỷ lệ ngang từ 1,55 đến 5 lần chiều cao. Nếu không đáp ứng, ứng dụng ẩn biển và báo trạng thái. Khi đó xem Chẩn đoán VietMap để biết kích thước cửa sổ.
+- Vùng cắt dựa trên bố cục. Nếu VietMap thay đổi bố cục hoặc bị che, ảnh có thể sai. Đối chiếu trực tiếp với bong bóng thật, kiểm tra khi tắt bong bóng, đổi chế độ và kết nối lại HUD. Khi không nhận ảnh mới, ứng dụng ẩn ảnh cũ sau khoảng 2,3 giây.
+- Chưa kiểm thử phần cứng thực tế. Bản này không thay đổi thuật toán GPS, Bluetooth và quá trình khởi động.
+
+## Tài liệu phiên bản trước
+
 # HUD Center 0.5 • VietMap Live trên HUD
 
 Bản thử cho Android Box 13. Cài cập nhật APK 0.5 lên bản 0.4 cùng chữ ký. Giữ nguyên thư mục gốc. Bản sao 0.4 lưu mã nguồn và APK, không chứa dữ liệu cài đặt trên box. Android có thể từ chối cài hạ phiên bản. Trước khi thử nên ghi lại các tùy chọn quan trọng, không gỡ ứng dụng nếu cần giữ dữ liệu.

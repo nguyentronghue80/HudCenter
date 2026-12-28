@@ -40,6 +40,15 @@ public final class VietmapMirror {
     private final AccessibilityService service;
     private final Hud hud;
     private CopyView view;
+    private View preview;
+    void attachPreview(View v) { preview = v; redraw(); }
+    void redraw() {
+        if (preview != null) preview.invalidate();
+        if (view != null) view.invalidate();
+    }
+    void previewSign(Canvas canvas, int w, int h) {
+        if (active && mode == SignCrop.MODE && view != null) view.drawSign(canvas,w,h,true);
+    }
     private final WindowManager carWm;
     private WindowManager hudWm;
     private int shownOn = -1;
@@ -98,6 +107,7 @@ public final class VietmapMirror {
 
     private void stop() {
         active = scheduled = false;
+        redraw();
         cancelPhoto(); current.clear(); main.removeCallbacks(expire);
         state("Chờ bật Extend và VietMap trên HUD");
         shownOn = -1;
@@ -140,7 +150,7 @@ public final class VietmapMirror {
             + "\nCửa sổ nổi: " + windows + " • đọc được: " + readable
             + "\nNút đã xét: " + nodes + " • nhãn: " + labels
             + "\nYêu cầu chụp ảnh: " + requests
-            + "\n" + details + "\nChỉ nhận giới hạn tốc độ và khoảng cách camera có nhãn rõ. Các biểu tượng khác có thể không hiện. Chọn Chỉ dùng ảnh để xem đầy đủ.";
+            + "\n" + details + (mode == SignCrop.MODE ? "Chỉ chiếu vùng biển tròn. Dùng Căn biển để chỉnh." : "\nChỉ nhận giới hạn tốc độ và khoảng cách camera có nhãn rõ. Các biểu tượng khác có thể không hiện. Chọn Chỉ dùng ảnh để xem đầy đủ.");
     }
 
     private static long clock() { return android.os.SystemClock.uptimeMillis(); }
@@ -152,7 +162,7 @@ public final class VietmapMirror {
     }
 
     public void onEvent(android.view.accessibility.AccessibilityEvent e) {
-        if (!active || mode == 2 || scheduled) return;
+        if (!active || mode >= 2 || scheduled) return;
         CharSequence pkg = e.getPackageName();
         if (e.getEventType() != android.view.accessibility.AccessibilityEvent.TYPE_WINDOWS_CHANGED
                 && !isVietmap(pkg) && (pkg == null || !packages.contains(pkg.toString()))) return;
@@ -191,7 +201,7 @@ public final class VietmapMirror {
             clear();
             state("VietMap • lỗi đọc " + e.getClass().getSimpleName());
         }
-        main.postDelayed(tick, mode == 2 || (mode == 0 && readable != windows) ? 500 : 1500);
+        main.postDelayed(tick, mode >= 2 || (mode == 0 && readable != windows) ? 500 : 1500);
     }
 
     private void cancelPhoto() { generation++; pending = false; }
@@ -214,15 +224,22 @@ public final class VietmapMirror {
         for (AccessibilityWindowInfo w : service.getWindows()) {
             Rect r = new Rect();
             w.getBoundsInScreen(r);
+            if (mode == SignCrop.MODE && !screen.contains(r)) continue;
             if (!r.intersect(screen) || r.width()*(float)r.height() >= MAX_AREA*screen.width()*screen.height()) continue;
             AccessibilityNodeInfo root = w.getRoot();
             try {
                 CharSequence pkg = root == null ? null : root.getPackageName();
                 if (pkg == null ? !isVietmap(w.getTitle()) : !packages.contains(pkg.toString()) && !isVietmap(pkg)) continue;
+                if (mode == SignCrop.MODE) {
+                    windows++;
+                    details += "Cửa sổ " + r.width() + " × " + r.height() + " px\n";
+                    if (SignCrop.of(r.width(), r.height(), hud.crop) != null) found.add(r);
+                    continue;
+                }
                 found.add(r);
                 windows++;
                 VietData data = new VietData();
-                if (mode != 2) visit(root, data, 0);
+                if (mode < 2) visit(root, data, 0);
                 labels += data.labels;
                 String line = data.display();
                 texts.add(line);
@@ -230,6 +247,14 @@ public final class VietmapMirror {
                 details += "#" + windows + " • " + (mode == 2 ? "Ảnh" : data.ambiguous ? "Nhãn chưa rõ" :
                         line.isEmpty() ? "Thiếu nhãn" : line.replace("\n"," · ")) + "\n";
             } finally { if (root != null) root.recycle(); }
+        }
+        if (mode == SignCrop.MODE && found.size() != 1) {
+            cancelPhoto();
+            clear();
+            current = new ArrayList<>();
+            state(windows == 0 ? "Chưa thấy bong bóng VietMap trên màn hình xe" :
+                "Chưa xác định được một bong bóng ngang. Hãy mở thanh VietMap như ảnh mẫu.");
+            return;
         }
         if (!found.equals(current)) {
             cancelPhoto();
@@ -240,7 +265,7 @@ public final class VietmapMirror {
             state("VietMap • chưa thấy bong bóng trên màn hình xe");
             return;
         }
-        if (!VietData.usePhoto(mode, windows, readable)) {
+        if (mode != SignCrop.MODE && !VietData.usePhoto(mode, windows, readable)) {
             cancelPhoto();
             if (readable == 0) {
                 clear();
@@ -267,9 +292,16 @@ public final class VietmapMirror {
                     if (clock() - askedAt > 1800) return;
                     Bitmap frame = Bitmap.wrapHardwareBuffer(b, s.getColorSpace());
                     if (frame == null) return;
+                    if (mode == SignCrop.MODE && (frame.getWidth() != screen.width() ||
+                            frame.getHeight() != screen.height() || screen.left != 0 || screen.top != 0)) {
+                        frame.recycle();
+                        clear();
+                        state("Kích thước màn hình đã đổi • chờ khung hình đúng");
+                        return;
+                    }
                     view.show(frame, found, screen);
                     fresh();
-                    state(mode == 2 ? "Đang dùng ảnh" : "Ảnh dự phòng • thiếu nhãn hoặc dữ liệu chưa rõ");
+                    state(mode == SignCrop.MODE ? "Chỉ chiếu biển giới hạn • kiểm tra vùng cắt trong Căn biển" : mode == 2 ? "Đang dùng ảnh" : "Ảnh dự phòng • thiếu nhãn hoặc dữ liệu chưa rõ");
                 } catch (RuntimeException ignored) {
                     if (ticket == generation) state("VietMap • lỗi ảnh");
                 }
@@ -284,7 +316,7 @@ public final class VietmapMirror {
     }
 
     /** Draws each copied window at the same relative place and proportion as on the car screen. */
-    private static final class CopyView extends View {
+    private final class CopyView extends View {
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private Bitmap shot;
         private List<Rect> parts;
@@ -328,6 +360,7 @@ public final class VietmapMirror {
             lines = null;
             Bitmap old = shot;
             shot = b;
+            if (preview != null) preview.invalidate();
             parts = r;
             car = screen;
             invalidate();
@@ -336,12 +369,39 @@ public final class VietmapMirror {
             if (old != null) old.recycle();
         }
 
+        private final android.graphics.Path mask = new android.graphics.Path();
+        private final Rect sample = new Rect();
+        private final RectF output = new RectF();
+
+        void drawSign(Canvas c, int width, int height, boolean preview) {
+            if (shot == null || parts.size() != 1 || width <= 0 || height <= 0) return;
+            Rect r = parts.get(0);
+            SignCrop crop = SignCrop.of(r.width(), r.height(), hud.crop);
+            if (crop == null) return;
+            int left = r.left + crop.x, top = r.top + crop.y;
+            sample.set(left, top, left + crop.size, top + crop.size);
+            float scale = Math.min(width/(float)car.width(), height/(float)car.height());
+            float side = Math.min(width, height);
+            if (!preview) side = Math.min(side, crop.size * scale * hud.crop[3] / 100f);
+            float half = side/2;
+            float cx = preview ? width/2f : Math.max(half, Math.min(width-half, sample.exactCenterX()/car.width()*width));
+            float cy = preview ? height/2f : Math.max(half, Math.min(height-half, sample.exactCenterY()/car.height()*height));
+            output.set(cx-half, cy-half, cx+half, cy+half);
+            mask.rewind();
+            mask.addCircle(cx,cy,half,android.graphics.Path.Direction.CW);
+            int save = c.save();
+            c.clipPath(mask);
+            c.drawBitmap(shot, sample, output, paint);
+            c.restoreToCount(save);
+        }
+
         @Override protected void onDraw(Canvas c) {
             if (lines != null) {
                 for (int i=0;i<lines.size();i++) drawText(c,parts.get(i),lines.get(i));
                 return;
             }
             if (shot == null) return;
+            if (mode == SignCrop.MODE) { drawSign(c,getWidth(),getHeight(),false); return; }
             float k = Math.min(getWidth() / (float) car.width(), getHeight() / (float) car.height());
             for (Rect r : parts) {
                 float w = r.width() * k, h = r.height() * k;
