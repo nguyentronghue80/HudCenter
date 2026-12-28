@@ -30,6 +30,8 @@ public final class DisplayPanel extends Panel {
     private Hud hud;
     private LinearLayout root, displayList;
     private TextView verdict, logView;
+    private Button vmMode;
+    private TextView vmStatus;
     private Button duplicate, extend, pickHud, floating, speed, vietmap, restore, access, shortList;
     private TextView overlayNote;
     private final Runnable refresh = this::refresh;
@@ -69,6 +71,24 @@ public final class DisplayPanel extends Panel {
         vietmap = button("", v -> { hud.vietmapOnHud = !hud.vietmapOnHud; hud.save(); });
         restore = button("", v -> { hud.restore = !hud.restore; hud.save(); });
         row(speed, vietmap);
+        vmMode = button("", v -> new androidx.appcompat.app.AlertDialog.Builder(host)
+                .setTitle("VietMap Live trên HUD")
+                .setSingleChoiceItems(new String[]{
+                    "Tự động • dùng ảnh nếu không đọc được",
+                    "Chỉ đọc trực tiếp • không chụp ảnh",
+                    "Chỉ dùng ảnh • như bản 0.4"
+                }, hud.vietMode, (dialog, index) -> {
+                    hud.vietMode = index;
+                    dialog.dismiss();
+                    hud.save();
+                }).setNegativeButton("Đóng", null).show());
+        row(vmMode, button("Chẩn đoán VietMap", v -> {
+            VietmapMirror m = VietmapMirror.instance;
+            new androidx.appcompat.app.AlertDialog.Builder(host).setTitle("Bong bóng VietMap Live")
+                .setMessage(m == null ? "Hãy bật Trợ năng cho HUD Center." : m.diagnostic())
+                .setPositiveButton("Đóng", null).show();
+        }));
+        vmStatus = text(15);
         row(restore);
         overlayNote = text(15);
         access = button("Bật quyền Trợ năng cho VietMap", v -> host.explainAccessibility());
@@ -118,7 +138,10 @@ public final class DisplayPanel extends Panel {
         mark(duplicate, !hud.isExtend());
         mark(extend, hud.isExtend());
         speed.setText("Vòng tốc độ GPS khi Extend\nhiện ở " + (hud.speedOnHud ? "HUD" : "MÀN HÌNH XE"));
-        vietmap.setText("VietMap Live khi Extend\nhiện ở " + (hud.vietmapOnHud ? "HUD (bản sao)" : "MÀN HÌNH XE"));
+        vietmap.setText("VietMap Live khi Extend\nhiện ở " + (hud.vietmapOnHud ? "HUD" : "MÀN HÌNH XE"));
+        vmMode.setText("Nguồn VietMap\n" + (hud.vietMode == 1 ? "Chỉ đọc trực tiếp" : hud.vietMode == 2 ? "Chỉ dùng ảnh" : "Tự động"));
+        vmStatus.setText(!hud.vietmapOnHud ? "VietMap trên HUD đang tắt" :
+                VietmapMirror.instance == null ? "Cần bật Trợ năng" : VietmapMirror.instance.status);
         int n = hud.listedCount();
         shortList.setText("Chọn app cho danh sách khi giữ nút nổi\n" + (n == 0 ? "Chưa chọn: đang hiện tất cả" : "Đã chọn " + n + " app"));
         restore.setText("Nhớ chế độ và app lần trước\n" + (hud.restore ? "BẬT" : "TẮT"));

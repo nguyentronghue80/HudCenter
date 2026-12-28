@@ -12,8 +12,8 @@ android {
         applicationId 'com.hudcenter.app'
         minSdk 29
         targetSdk 33
-        versionCode 4
-        versionName '0.4'
+        versionCode 5
+        versionName '0.5'
 
         // Ghi nhat ky chi tiet va hien muc "Chan doan" trong Settings.
         buildConfigField 'boolean', 'DIAGNOSTIC', 'true'

@@ -66,6 +66,7 @@ public final class Hud implements DisplayManager.DisplayListener {
     /** Go back to the last mode and app when the HUD connects. */
     boolean restore;
     /** Where the other apps' floating windows go in Extend. */
+    int vietMode; // 0 auto, 1 text only, 2 legacy screenshot
     boolean speedOnHud, vietmapOnHud;
     /** Show the floating button when the box boots. */
     boolean autoStart;
@@ -86,6 +87,7 @@ public final class Hud implements DisplayManager.DisplayListener {
         listed.addAll(prefs.getStringSet("listed", Collections.emptySet()));
         speedOnHud = prefs.getBoolean("speedOnHud", true);
         autoStart = prefs.getBoolean("autoStart", true);
+        vietMode = prefs.getInt("vietMode", 0);
         vietmapOnHud = prefs.getBoolean("vietmapOnHud", true);
         restore = prefs.getBoolean("restore", true);
         // Versions before 0.5 only stored "extend".
@@ -161,7 +163,7 @@ public final class Hud implements DisplayManager.DisplayListener {
 
     private void store() {
         prefs.edit().putBoolean("speedOnHud", speedOnHud).putBoolean("autoStart", autoStart)
-                .putBoolean("vietmapOnHud", vietmapOnHud).putBoolean("restore", restore).putBoolean("wantExtend", wantExtend)
+                .putInt("vietMode", vietMode).putBoolean("vietmapOnHud", vietmapOnHud).putBoolean("restore", restore).putBoolean("wantExtend", wantExtend)
                 .putString("hudApp", hudApp).putBoolean("extend", extend)
                 .putString("onHud", String.join("\n", onHud)).putInt("boot", bootCount()).apply();
         changed();

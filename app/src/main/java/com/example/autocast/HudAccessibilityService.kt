@@ -67,6 +67,7 @@ class HudAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        event?.let { mirror?.onEvent(it) }
         val hudRelevant = AutoConnectSession.isActive(this) || AutoConnectSession.hasExpired(this)
         val bluetoothRelevant = BluetoothSyncSession.isActive(this) || BluetoothSyncSession.hasExpired(this)
         if (!hudRelevant && !bluetoothRelevant) return

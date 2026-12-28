@@ -1,4 +1,22 @@
-# HUD Center 0.4
+# HUD Center 0.5 • VietMap Live trên HUD
+
+Bản thử cho Android Box 13. Cài cập nhật APK 0.5 lên bản 0.4 cùng chữ ký. Giữ nguyên thư mục gốc. Bản sao 0.4 lưu mã nguồn và APK, không chứa dữ liệu cài đặt trên box. Android có thể từ chối cài hạ phiên bản. Trước khi thử nên ghi lại các tùy chọn quan trọng, không gỡ ứng dụng nếu cần giữ dữ liệu.
+
+## Kiểm tra khi xe đang đỗ
+
+1. Bật Trợ năng cho HUD Center và bật bong bóng của VietMap Live trên màn hình xe. Kết nối HUD, chọn Extend với một ứng dụng khác trên HUD.
+2. Vào Hiển thị → Cài đặt. Bật VietMap Live khi Extend trên HUD. Bấm Nguồn VietMap.
+3. Chọn Chỉ đọc trực tiếp. Mở Chẩn đoán VietMap sau 10 giây. Số yêu cầu chụp phải bằng 0. So sánh thông tin trên hai màn hình. Khi không có nhãn rõ, phần đó để trống. Đóng và mở lại hộp chẩn đoán để lấy số liệu mới.
+4. Tự động là mặc định. Nếu không đọc được một bong bóng, ứng dụng chuyển sang ảnh cho toàn bộ các bong bóng. Chỉ dùng ảnh giữ cách hiển thị của 0.4, phù hợp khi cần biểu tượng hoặc nội dung chưa được hỗ trợ.
+5. Thử tắt bong bóng, về Duplicate, bật lại Extend, rồi tháo HUD. Kiểm tra hình cũ biến mất. Nếu nhãn không nhận được, ghi lại kết quả Chẩn đoán VietMap và phiên bản VietMap Live để đối chiếu.
+
+## Giới hạn
+
+- Chế độ trực tiếp vẽ lại giới hạn tốc độ và khoảng cách camera từ nhãn rõ ràng hoặc ID tốc độ giới hạn được hỗ trợ. Không đọc được hình vẽ không có nhãn. Không suy đoán số đứng riêng, không tự phân tích hình ảnh. Không đảm bảo nhận đủ các biển báo, chỉ dẫn rẽ hoặc cảnh báo khác.
+- Trợ năng nhận sự kiện và kiểm tra lại sau 1,5 giây khi đọc trực tiếp. Ảnh dự phòng tối đa 2 yêu cầu/giây. Nội dung bị xóa khi mất cửa sổ hoặc không có cập nhật hợp lệ sau khoảng 2,3 giây. Không phát hiện được trường hợp chính VietMap vẫn cung cấp nhãn cũ.
+- Số lần chụp là số yêu cầu trong phiên hiện tại, đặt lại khi đổi nguồn hoặc khởi động lại lớp phủ. Chưa đo tải máy và độ trễ trên thiết bị thật.
+
+## Nền tảng từ bản 0.4
 
 Gộp ba ứng dụng cho Android box trên ô tô (Android 13):
 

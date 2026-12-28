@@ -26,11 +26,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
-/**
- * Shows a live copy of VietMap Live's floating windows on the HUD. Android will not let us move
- * another app's window to a different display, so we find it, screenshot it and redraw that part.
- * Runs inside the app's only accessibility service. Main thread only.
- */
+/** VietMap accessibility reader with optional photo fallback. Main thread only. */
 public final class VietmapMirror {
     static VietmapMirror instance;
     /** Android 13 allows a screenshot every 333 ms; stay clear of that to keep the box cool. */
@@ -52,7 +48,7 @@ public final class VietmapMirror {
     private boolean pending;
     private long askedAt;
     private static final long PENDING_LIMIT_MS = 5000;
-    private String lastFound = "";
+    
 
     public VietmapMirror(AccessibilityService s) {
         service = s;
@@ -74,7 +70,7 @@ public final class VietmapMirror {
     void sync() {
         Display d = hud.isExtend() && hud.vietmapOnHud ? hud.hudDisplay() : null;
         if (d == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) { stop(); return; }
-        if (active && shownOn == d.getDisplayId()) return;
+        if (active && shownOn == d.getDisplayId() && mode == hud.vietMode) return;
         stop();
         findPackages();
         Context c = service.createDisplayContext(d).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null);
@@ -95,12 +91,15 @@ public final class VietmapMirror {
         }
         shownOn = d.getDisplayId();
         active = true;
-        lastFound = "";
+        mode = hud.vietMode; started = clock(); scans = requests = windows = readable = labels = nodes = 0; details = "";
+        state("Đang kiểm tra VietMap…");
         main.post(tick);
     }
 
     private void stop() {
-        active = false;
+        active = scheduled = false;
+        cancelPhoto(); current.clear(); main.removeCallbacks(expire);
+        state("Chờ bật Extend và VietMap trên HUD");
         shownOn = -1;
         main.removeCallbacks(tick);
         if (view != null) {
@@ -123,44 +122,165 @@ public final class VietmapMirror {
                 packages.add(r.activityInfo.packageName);
     }
 
-    private void tick() {
-        if (!active) return;
-        main.postDelayed(tick, INTERVAL_MS);
-        Rect screen = carWm.getMaximumWindowMetrics().getBounds();
-        List<Rect> found = new ArrayList<>();
-        for (AccessibilityWindowInfo w : service.getWindows()) { // default display only
-            AccessibilityNodeInfo root = w.getRoot();
-            CharSequence pkg = root == null ? null : root.getPackageName();
-            if (pkg == null ? !isVietmap(w.getTitle()) : !packages.contains(pkg.toString()) && !isVietmap(pkg)) continue;
-            Rect r = new Rect();
-            w.getBoundsInScreen(r);
-            if (r.intersect(screen) && r.width() * (float) r.height() < MAX_AREA * screen.width() * screen.height()) found.add(r);
-        }
-        report(found);
-        if (found.isEmpty()) { view.show(null, null, null); return; }
-        long now = android.os.SystemClock.uptimeMillis();
-        if (pending && now - askedAt < PENDING_LIMIT_MS) return;
-        pending = true;
-        askedAt = now;
-        CopyView target = view;
-        service.takeScreenshot(Display.DEFAULT_DISPLAY, service.getMainExecutor(), new AccessibilityService.TakeScreenshotCallback() {
-            @Override public void onSuccess(AccessibilityService.ScreenshotResult s) {
-                pending = false;
-                try (HardwareBuffer b = s.getHardwareBuffer()) {
-                    if (active && target == view) target.show(Bitmap.wrapHardwareBuffer(b, s.getColorSpace()), found, screen);
-                }
-            }
-            @Override public void onFailure(int code) { pending = false; } // too soon after the previous one: the next tick retries
-        });
+    String status = "Chờ bật Extend và VietMap trên HUD";
+    private int mode, requests, scans, nodes, labels, readable, windows;
+    private long generation, started, lastScan, lastPhoto = -1000;
+    private boolean scheduled;
+    private String details = "";
+    private List<Rect> current = new ArrayList<>();
+    private final Runnable expire = () -> {
+        if (view != null) view.show(null, null, null);
+        state("VietMap • đã ẩn dữ liệu quá hạn");
+    };
+
+    String diagnostic() {
+        if (Build.VERSION.SDK_INT < 30) return "Cần Android 11 trở lên.";
+        if (!active) return status;
+        return status + "\nTrong " + ((clock()-started)/1000) + " giây • " + scans + " lần kiểm tra"
+            + "\nCửa sổ nổi: " + windows + " • đọc được: " + readable
+            + "\nNút đã xét: " + nodes + " • nhãn: " + labels
+            + "\nYêu cầu chụp ảnh: " + requests
+            + "\n" + details + "\nChỉ nhận giới hạn tốc độ và khoảng cách camera có nhãn rõ. Các biểu tượng khác có thể không hiện. Chọn Chỉ dùng ảnh để xem đầy đủ.";
     }
 
-    private void report(List<Rect> found) {
-        StringBuilder s = new StringBuilder();
-        for (Rect r : found) s.append(' ').append(r.width()).append('x').append(r.height());
-        String now = found.isEmpty() ? "chưa thấy cửa sổ nổi" + (packages.isEmpty() ? " (không tìm thấy app VietMap)" : "")
-                : "đang chiếu " + found.size() + " cửa sổ lên HUD:" + s;
-        if (!now.equals(lastFound)) hud.log("VietMap: " + now);
-        lastFound = now;
+    private static long clock() { return android.os.SystemClock.uptimeMillis(); }
+    private void state(String s) {
+        if (!s.equals(status)) {
+            status = s;
+            hud.changed();
+        }
+    }
+
+    public void onEvent(android.view.accessibility.AccessibilityEvent e) {
+        if (!active || mode == 2 || scheduled) return;
+        CharSequence pkg = e.getPackageName();
+        if (e.getEventType() != android.view.accessibility.AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                && !isVietmap(pkg) && (pkg == null || !packages.contains(pkg.toString()))) return;
+        scheduled = true;
+        main.removeCallbacks(tick);
+        main.postDelayed(tick, Math.max(40, lastScan + 130 - clock()));
+    }
+
+    private void visit(AccessibilityNodeInfo n, VietData data, int depth) {
+        if (n == null || n.isPassword()) return;
+        if (depth > 12 || nodes >= 96) { data.ambiguous = true; return; }
+        nodes++;
+        if (n.isVisibleToUser()) {
+            String id = n.getViewIdResourceName();
+            data.add(id, n.getContentDescription());
+            data.add(id, n.getText());
+        }
+        int count = n.getChildCount();
+        if (count > 48) data.ambiguous = true;
+        for (int i=0; i<Math.min(count,48) && nodes<96; i++) {
+            AccessibilityNodeInfo child = n.getChild(i);
+            try { visit(child, data, depth+1); }
+            finally { if (child != null) child.recycle(); }
+        }
+        if (nodes >= 96) data.ambiguous = true;
+    }
+
+    private void tick() {
+        scheduled = false;
+        if (!active || Build.VERSION.SDK_INT < 30) return;
+        lastScan = clock();
+        scans++;
+        try { scan(); }
+        catch (RuntimeException e) {
+            cancelPhoto();
+            clear();
+            state("VietMap • lỗi đọc " + e.getClass().getSimpleName());
+        }
+        main.postDelayed(tick, mode == 2 || (mode == 0 && readable != windows) ? 500 : 1500);
+    }
+
+    private void cancelPhoto() { generation++; pending = false; }
+    private void clear() {
+        main.removeCallbacks(expire);
+        view.show(null,null,null);
+    }
+    private void fresh() {
+        main.removeCallbacks(expire);
+        main.postDelayed(expire, 2300);
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    private void scan() {
+        Rect screen = carWm.getMaximumWindowMetrics().getBounds();
+        List<Rect> found = new ArrayList<>();
+        List<String> texts = new ArrayList<>();
+        nodes = labels = readable = windows = 0;
+        details = "";
+        for (AccessibilityWindowInfo w : service.getWindows()) {
+            Rect r = new Rect();
+            w.getBoundsInScreen(r);
+            if (!r.intersect(screen) || r.width()*(float)r.height() >= MAX_AREA*screen.width()*screen.height()) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            try {
+                CharSequence pkg = root == null ? null : root.getPackageName();
+                if (pkg == null ? !isVietmap(w.getTitle()) : !packages.contains(pkg.toString()) && !isVietmap(pkg)) continue;
+                found.add(r);
+                windows++;
+                VietData data = new VietData();
+                if (mode != 2) visit(root, data, 0);
+                labels += data.labels;
+                String line = data.display();
+                texts.add(line);
+                if (!line.isEmpty()) readable++;
+                details += "#" + windows + " • " + (mode == 2 ? "Ảnh" : data.ambiguous ? "Nhãn chưa rõ" :
+                        line.isEmpty() ? "Thiếu nhãn" : line.replace("\n"," · ")) + "\n";
+            } finally { if (root != null) root.recycle(); }
+        }
+        if (!found.equals(current)) {
+            cancelPhoto();
+            clear();
+            current = found;
+        }
+        if (found.isEmpty()) {
+            state("VietMap • chưa thấy bong bóng trên màn hình xe");
+            return;
+        }
+        if (!VietData.usePhoto(mode, windows, readable)) {
+            cancelPhoto();
+            if (readable == 0) {
+                clear();
+                state("Chỉ đọc • chưa có nhãn phù hợp, không chụp ảnh");
+            } else {
+                view.direct(texts, found, screen);
+                fresh();
+                state("Đọc trực tiếp • " + readable + "/" + windows + " bong bóng • không chụp ảnh");
+            }
+            return;
+        }
+        if (view.lines != null) clear();
+        long now = clock();
+        if (pending && now - askedAt < PENDING_LIMIT_MS || now - lastPhoto < INTERVAL_MS) return;
+        pending = true;
+        lastPhoto = askedAt = now;
+        long ticket = ++generation;
+        requests++;
+        service.takeScreenshot(Display.DEFAULT_DISPLAY, service.getMainExecutor(), new AccessibilityService.TakeScreenshotCallback() {
+            @Override public void onSuccess(AccessibilityService.ScreenshotResult s) {
+                try (HardwareBuffer b = s.getHardwareBuffer()) {
+                    if (ticket != generation || !active) return;
+                    pending = false;
+                    if (clock() - askedAt > 1800) return;
+                    Bitmap frame = Bitmap.wrapHardwareBuffer(b, s.getColorSpace());
+                    if (frame == null) return;
+                    view.show(frame, found, screen);
+                    fresh();
+                    state(mode == 2 ? "Đang dùng ảnh" : "Ảnh dự phòng • thiếu nhãn hoặc dữ liệu chưa rõ");
+                } catch (RuntimeException ignored) {
+                    if (ticket == generation) state("VietMap • lỗi ảnh");
+                }
+            }
+            @Override public void onFailure(int code) {
+                if (ticket == generation) {
+                    pending = false;
+                    state("VietMap • lỗi chụp " + code);
+                }
+            }
+        });
     }
 
     /** Draws each copied window at the same relative place and proportion as on the car screen. */
@@ -172,8 +292,40 @@ public final class VietmapMirror {
 
         CopyView(Context c) { super(c); }
 
+        private List<String> lines;
+        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        void direct(List<String> text, List<Rect> bounds, Rect screen) {
+            if (text.equals(lines) && bounds.equals(parts) && screen.equals(car)) return;
+            if (shot != null) { shot.recycle(); shot = null; }
+            lines = text;
+            parts = bounds;
+            car = screen;
+            invalidate();
+        }
+
+        private void drawText(Canvas c, Rect r, String text) {
+            if (text.isEmpty()) return;
+            String[] rows = text.split("\n");
+            float size = Math.min(getHeight()*.07f, getWidth()*.045f);
+            ink.setFakeBoldText(true);
+            ink.setTextAlign(Paint.Align.CENTER);
+            ink.setTextSize(size);
+            float widest = 0;
+            for (String row : rows) widest = Math.max(widest, ink.measureText(row));
+            float w = widest + size*1.25f, h = size*(.55f + 1.23f*rows.length);
+            float x = Math.max(0,Math.min(getWidth()-w,r.exactCenterX()/car.width()*getWidth()-w/2));
+            float y = Math.max(0,Math.min(getHeight()-h,r.exactCenterY()/car.height()*getHeight()-h/2));
+            ink.setColor(0xf0101620);
+            c.drawRoundRect(x,y,x+w,y+h,size*.5f,size*.5f,ink);
+            for (int i=0;i<rows.length;i++) {
+                ink.setColor(rows[i].startsWith("Camera") ? 0xffffcd59 : 0xffffffff);
+                c.drawText(rows[i],x+w/2,y+size*(1.23f+i*1.23f),ink);
+            }
+        }
+
         void show(Bitmap b, List<Rect> r, Rect screen) {
-            if (b == null && shot == null) return;
+            if (b == null && shot == null && lines == null) return;
+            lines = null;
             Bitmap old = shot;
             shot = b;
             parts = r;
@@ -185,6 +337,10 @@ public final class VietmapMirror {
         }
 
         @Override protected void onDraw(Canvas c) {
+            if (lines != null) {
+                for (int i=0;i<lines.size();i++) drawText(c,parts.get(i),lines.get(i));
+                return;
+            }
             if (shot == null) return;
             float k = Math.min(getWidth() / (float) car.width(), getHeight() / (float) car.height());
             for (Rect r : parts) {
