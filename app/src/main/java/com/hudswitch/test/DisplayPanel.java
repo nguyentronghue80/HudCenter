@@ -23,7 +23,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import com.hudcenter.app.HomeActivity;
 import com.hudcenter.app.Panel;
-
+import com.example.autocast.R;
 /** Duplicate / Extend, the floating button and what goes on the HUD. */
 public final class DisplayPanel extends Panel {
     private static final int PROBE_WAIT_MS = 2500;
@@ -134,21 +134,22 @@ public final class DisplayPanel extends Panel {
             displayList.addView(b);
         }
         verdict.setText(target == null
-                ? "Box chưa nhận màn hình thứ hai. Nếu HUD đang có hình mà vẫn thấy dòng này, Miracast của box chỉ quay màn hình rồi gửi đi."
+                ? "Chưa xác định được HUD. Kết nối Miracast hoặc chọn đúng màn hình trong danh sách trên."
                 : "Đã thấy màn hình thứ hai. Bấm KIỂM TRA HUD để thử.");
         verdict.setTextColor(target == null ? Color.rgb(255, 183, 77) : Color.rgb(129, 199, 132));
-        extend.setText("EXTEND\n" + (hud.hudApp == null ? "Chọn app cho HUD" : hud.label(hud.hudApp) + " trên HUD"));
-        mark(duplicate, !hud.isExtend());
+        extend.setText(host.getString(R.string.hud_extend, hud.hudApp == null ? "Chọn app cho HUD" : hud.label(hud.hudApp) + " trên HUD"));
+        duplicate.setText(hud.needsRetry() ? "DUPLICATE\nThử lại chuyển ứng dụng" : "DUPLICATE\nHUD giống màn hình xe");
+        mark(duplicate, !hud.isExtend() && !hud.needsRetry());
         mark(extend, hud.isExtend());
-        speed.setText("Vòng tốc độ GPS khi Extend\nhiện ở " + (hud.speedOnHud ? "HUD" : "MÀN HÌNH XE"));
-        vietmap.setText("VietMap Live khi Extend\nhiện ở " + (hud.vietmapOnHud ? "HUD" : "MÀN HÌNH XE"));
+        speed.setText(host.getString(R.string.hud_speed, hud.speedOnHud ? "HUD" : "MÀN HÌNH XE"));
+        vietmap.setText(host.getString(R.string.hud_vm, hud.vietmapOnHud ? "HUD" : "MÀN HÌNH XE"));
         calibrate.setVisibility(hud.vietMode == SignCrop.MODE ? View.VISIBLE : View.GONE);
-        vmMode.setText("Nguồn VietMap\n" + (hud.vietMode == SignCrop.MODE ? "Chỉ biển giới hạn" : hud.vietMode == 1 ? "Chỉ đọc trực tiếp" : hud.vietMode == 2 ? "Ảnh toàn bong bóng" : "Tự động"));
+        vmMode.setText(host.getString(R.string.hud_source, hud.vietMode == SignCrop.MODE ? "Chỉ biển giới hạn" : hud.vietMode == 1 ? "Chỉ đọc trực tiếp" : hud.vietMode == 2 ? "Ảnh toàn bong bóng" : "Tự động"));
         vmStatus.setText(!hud.vietmapOnHud ? "VietMap trên HUD đang tắt" :
                 VietmapMirror.instance == null ? "Cần bật Trợ năng" : VietmapMirror.instance.status);
         int n = hud.listedCount();
-        shortList.setText("Chọn app cho danh sách khi giữ nút nổi\n" + (n == 0 ? "Chưa chọn: đang hiện tất cả" : "Đã chọn " + n + " app"));
-        restore.setText("Nhớ chế độ và app lần trước\n" + (hud.restore ? "BẬT" : "TẮT"));
+        shortList.setText(host.getString(R.string.hud_list, n == 0 ? "Chưa chọn: đang hiện tất cả" : "Đã chọn " + n + " app"));
+        restore.setText(host.getString(R.string.hud_restore, hud.restore ? "BẬT" : "TẮT"));
         mark(vietmap, hud.vietmapOnHud);
         mark(restore, hud.restore);
         boolean needAccess = hud.vietmapOnHud && VietmapMirror.instance == null;
@@ -177,17 +178,20 @@ public final class DisplayPanel extends Panel {
             hud.main.postDelayed(() -> {
                 boolean onCar = landed(Hud.CAR);
                 hud.log((onHud && onCar ? "ĐẠT" : "KHÔNG ĐẠT") + ": chuyển cửa sổ từ HUD về xe" + actual());
-                if (ProbeActivity.current != null) ProbeActivity.current.finishAndRemoveTask();
+                ProbeActivity probe = ProbeActivity.current.get();
+                if (probe != null) probe.finishAndRemoveTask();
             }, PROBE_WAIT_MS);
         }, PROBE_WAIT_MS);
     }
 
     private static boolean landed(int id) {
-        return ProbeActivity.current != null && ProbeActivity.current.displayId() == id;
+        ProbeActivity probe = ProbeActivity.current.get();
+        return probe != null && probe.displayId() == id;
     }
 
     private static String actual() {
-        return ProbeActivity.current == null ? " (cửa sổ không mở được)" : " (thực tế ở ID " + ProbeActivity.current.displayId() + ")";
+        ProbeActivity probe = ProbeActivity.current.get();
+        return probe == null ? " (cửa sổ không mở được)" : " (thực tế ở ID " + probe.displayId() + ")";
     }
 
     private static void mark(Button b, boolean active) {
@@ -208,7 +212,7 @@ public final class DisplayPanel extends Panel {
         };
         body.addView(preview,new LinearLayout.LayoutParams(-1,dp(90)));
         TextView note = new TextView(host);
-        note.setText("Xem trước khi bật Extend và bong bóng VietMap. Căn sao cho thấy trọn viền đỏ của biển bên phải.");
+        note.setText(R.string.hud_preview);
         body.addView(note);
         String[] names = {"Tâm ngang", "Tâm dọc", "Đường kính vùng cắt", "Kích thước trên HUD"};
         int[] min = {0,0,35,50}, max = {100,100,100,300};
@@ -216,7 +220,7 @@ public final class DisplayPanel extends Panel {
         for (int i=0;i<4;i++) {
             final int index=i;
             TextView label = new TextView(host);
-            label.setText(names[i]+" • "+hud.crop[i]+"%");
+            label.setText(host.getString(R.string.hud_crop_setting, names[i], hud.crop[i]));
             body.addView(label);
             android.widget.SeekBar bar = bars[i] = new android.widget.SeekBar(host);
             bar.setMin(min[i]);
@@ -227,7 +231,7 @@ public final class DisplayPanel extends Panel {
                 public void onStopTrackingTouch(android.widget.SeekBar s) {}
                 public void onProgressChanged(android.widget.SeekBar s,int value,boolean user) {
                     hud.crop[index]=value;
-                    label.setText(names[index]+" • "+value+"%");
+                    label.setText(host.getString(R.string.hud_crop_setting, names[index], value));
                     if (mirror!=null) mirror.redraw();
                 }
             });

@@ -36,8 +36,7 @@ public final class SpeedBoot {
         // De GPS co du lieu khi Activity khong hien tren man hinh, Android 10+ can
         // ACCESS_BACKGROUND_LOCATION. Ban cu se return im lang o day, nen nguoi dung
         // de nham la BOOT_COMPLETED khong hoat dong.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+        if (context.checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED) {
             Prefs.saveBootStatus(context, action,
                     "Không thể tự khởi động GPS: cần quyền vị trí Cho phép mọi lúc.");
             return;

@@ -97,6 +97,16 @@ object BootGuard {
     }
 
     /** Da nhan tin hieu khoi dong. Nho theo tung lan khoi dong, de app bi goi lai giua chung khong phai doi nua. */
+    fun acceptStartup(context: Context, quick: Boolean): Boolean {
+        val store = prefs(context)
+        val boot = bootCount(context)
+        val now = SystemClock.elapsedRealtime()
+        if (!BootPolicy.accept(boot, store.getInt("handledBoot", -2), now,
+                store.getLong("handledAt", -1L), quick)) return false
+        store.edit().putInt("handledBoot", boot).putLong("handledAt", now).apply()
+        return true
+    }
+
     fun markBootSignal(context: Context) =
         prefs(context).edit().putInt("signalBoot", bootCount(context)).apply()
 

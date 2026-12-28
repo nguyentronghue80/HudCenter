@@ -86,6 +86,7 @@ class HudAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             AccessibilityEvent.TYPE_WINDOWS_CHANGED,
             AccessibilityEvent.TYPE_VIEW_SCROLLED -> scheduleScan(180L)
+            else -> Unit
         }
     }
 

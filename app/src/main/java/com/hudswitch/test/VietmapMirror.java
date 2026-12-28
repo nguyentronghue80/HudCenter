@@ -81,17 +81,17 @@ public final class VietmapMirror {
         if (d == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) { stop(); return; }
         if (active && shownOn == d.getDisplayId() && mode == hud.vietMode) return;
         stop();
-        findPackages();
-        Context c = service.createDisplayContext(d).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null);
-        hudWm = c.getSystemService(WindowManager.class);
-        view = new CopyView(c);
-        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-1, -1,
-                WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                        | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
-        lp.setFitInsetsTypes(0);
         try {
+            findPackages();
+            Context c = service.createDisplayContext(d).createWindowContext(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, null);
+            hudWm = c.getSystemService(WindowManager.class);
+            view = new CopyView(c);
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(-1, -1,
+                    WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                            | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED, PixelFormat.TRANSLUCENT);
+            lp.setFitInsetsTypes(0);
             hudWm.addView(view, lp);
         } catch (RuntimeException e) {
             view = null;
@@ -407,7 +407,8 @@ public final class VietmapMirror {
                 float w = r.width() * k, h = r.height() * k;
                 float x = Math.max(0, Math.min(r.exactCenterX() / car.width() * getWidth() - w / 2, getWidth() - w));
                 float y = Math.max(0, Math.min(r.exactCenterY() / car.height() * getHeight() - h / 2, getHeight() - h));
-                c.drawBitmap(shot, r, new RectF(x, y, x + w, y + h), paint);
+                output.set(x, y, x + w, y + h);
+                c.drawBitmap(shot, r, output, paint);
             }
         }
     }

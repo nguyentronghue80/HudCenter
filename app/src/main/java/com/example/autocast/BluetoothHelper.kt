@@ -49,12 +49,16 @@ object BluetoothHelper {
         if (!hasConnectPermission(context)) return null
         val adapter = adapter(context) ?: return null
         val normalized = normalize(targetName)
-        return runCatching {
+        return try {
             adapter.bondedDevices.firstOrNull { device ->
                 device.bondState == BluetoothDevice.BOND_BONDED &&
                     normalize(device.name.orEmpty()) == normalized
             }
-        }.getOrNull()
+        } catch (_: SecurityException) {
+            null
+        } catch (_: RuntimeException) {
+            null
+        }
     }
 
     /**
@@ -113,11 +117,19 @@ object BluetoothHelper {
                 }
 
                 activeProxy = proxy
-                val connected = runCatching {
+                val connected = try {
+                    if (!hasConnectPermission(appContext)) {
+                        finish(A2dpState.UNKNOWN)
+                        return
+                    }
                     proxy.connectedDevices.any { device ->
                         normalize(device.name.orEmpty()) == normalizedTarget
                     }
-                }.getOrNull()
+                } catch (_: SecurityException) {
+                    null
+                } catch (_: RuntimeException) {
+                    null
+                }
 
                 finish(
                     when (connected) {

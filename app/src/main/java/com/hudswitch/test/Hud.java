@@ -78,6 +78,9 @@ public final class Hud implements DisplayManager.DisplayListener {
     /** Components offered when picking the HUD app; empty means offer everything. */
     private final Set<String> listed = new HashSet<>();
     private int chosenDisplay = -1;
+    private String preferred;
+    private boolean returning;
+    boolean needsRetry() { return !extend && !returning && !onHud.isEmpty(); }
     private final Runnable restoreExtend = this::restoreExtend;
     private final SharedPreferences prefs;
 
@@ -95,8 +98,11 @@ public final class Hud implements DisplayManager.DisplayListener {
         // Versions before 0.5 only stored "extend".
         wantExtend = prefs.getBoolean("wantExtend", prefs.getBoolean("extend", false));
         // Survives our process being killed, but not a reboot or a lost HUD.
-        if (prefs.getInt("boot", -1) == bootCount() && hudDisplay() != null) {
-            extend = prefs.getBoolean("extend", false);
+        preferred = prefs.getString("displayKey", null);
+        if (prefs.getInt("boot", -1) == bootCount()) {
+            chosenDisplay = prefs.getInt("displayId", -1);
+            extend = prefs.getBoolean("extend", false) && chosenDisplay >= 0;
+            if (extend && hudDisplay() == null) { extend = false; chosenDisplay = -1; }
             String saved = prefs.getString("onHud", "");
             if (!saved.isEmpty()) onHud.addAll(Arrays.asList(saved.split("\n")));
         }
@@ -138,18 +144,29 @@ public final class Hud implements DisplayManager.DisplayListener {
         scheduleRestore();
     }
 
-    @Override public void onDisplayChanged(int id) { }
+    @Override public void onDisplayChanged(int id) {
+        if (!extend && id != CAR && wantExtend && !main.hasCallbacks(restoreExtend)) scheduleRestore();
+    }
 
     @Override public void onDisplayRemoved(int id) {
         // Android moves the apps back to the car screen by itself. Keep onHud: newer versions also
         // return them when the HUD reconnects, and Duplicate must still be able to pull them off.
-        if (hudDisplay() == null && extend) { extend = false; save(); }
+        if (id == chosenDisplay) {
+            chosenDisplay = -1;
+            if (extend) {
+                main.removeCallbacksAndMessages(this);
+                extend = false;
+            }
+            save();
+            scheduleRestore();
+        }
         log("Đã ngắt màn hình ID " + id);
     }
 
     void log(String s) {
         log.append(new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date())).append("  ").append(s).append('\n');
         android.util.Log.i("HudSwitch", s);
+        if (log.length() > 24000) log.delete(0, log.indexOf("\n", 6000) + 1);
         changed();
     }
 
@@ -168,6 +185,7 @@ public final class Hud implements DisplayManager.DisplayListener {
         for (int i=0;i<crop.length;i++) editor.putInt("sign"+i, crop[i]);
         editor.putInt("sourceV6", vietMode).putBoolean("speedOnHud", speedOnHud).putBoolean("autoStart", autoStart)
                 .putInt("vietMode", vietMode).putBoolean("vietmapOnHud", vietmapOnHud).putBoolean("restore", restore).putBoolean("wantExtend", wantExtend)
+                .putString("displayKey", preferred).putInt("displayId", chosenDisplay)
                 .putString("hudApp", hudApp).putBoolean("extend", extend)
                 .putString("onHud", String.join("\n", onHud)).putInt("boot", bootCount()).apply();
         changed();
@@ -225,18 +243,31 @@ public final class Hud implements DisplayManager.DisplayListener {
         return "ID " + d.getDisplayId() + " · " + d.getName() + " · " + m.getPhysicalWidth() + "x" + m.getPhysicalHeight() + " · loại " + type(d);
     }
 
-    void choose(int id) { chosenDisplay = id; log("Chọn màn hình ID " + id + " làm HUD"); }
+    private static String key(Display d) { return type(d) + ":" + d.getName(); }
 
-    /** The user's choice if still connected, else a Wi-Fi display, else any secondary display. */
-    Display hudDisplay() {
-        Display any = null, wifi = null;
-        for (Display d : displays()) {
-            if (d.getDisplayId() == CAR) continue;
-            if (d.getDisplayId() == chosenDisplay) return d;
-            if (any == null) any = d;
-            if (wifi == null && "WIFI".equals(type(d))) wifi = d;
+    void choose(int id) {
+        if (extend && id != chosenDisplay) { warn("Hãy về Duplicate trước khi đổi HUD"); return; }
+        for (Display screen : displays()) {
+            if (screen.getDisplayId() != id || id == CAR || !screen.isValid()) continue;
+            chosenDisplay = id;
+            preferred = key(screen);
+            save();
+            log("Chọn màn hình ID " + id + " làm HUD");
+            scheduleRestore();
+            return;
         }
-        return wifi != null ? wifi : any;
+    }
+
+    Display hudDisplay() {
+        Display[] all = displays();
+        List<DisplayRoute> routes = new ArrayList<>();
+        for (Display screen : all) {
+            if (screen.getDisplayId() == CAR || !screen.isValid()) continue;
+            routes.add(new DisplayRoute(screen.getDisplayId(), key(screen), "WIFI".equals(type(screen))));
+        }
+        int selected = DisplayRoute.select(routes, chosenDisplay, preferred, extend);
+        for (Display screen : all) if (screen.getDisplayId() == selected) return screen;
+        return null;
     }
 
     String label(String component) {
@@ -260,8 +291,9 @@ public final class Hud implements DisplayManager.DisplayListener {
         try {
             boolean allowed = ctx.getSystemService(ActivityManager.class)
                     .isActivityStartAllowedOnDisplay(ctx, displayId, i);
+            if (!allowed) { log("Hệ thống từ chối mở " + name + " trên " + where); return false; }
             ctx.startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle());
-            log("Gửi lệnh mở " + name + " → " + where + (allowed ? "" : " (hệ thống báo KHÔNG cho phép)"));
+            log("Gửi lệnh mở " + name + " → " + where);
             return true;
         } catch (RuntimeException e) {
             log("LỖI mở " + name + " → " + where + ": " + e);
@@ -273,13 +305,16 @@ public final class Hud implements DisplayManager.DisplayListener {
     void extend(String app) {
         Display d = hudDisplay();
         if (d == null) { warn("Chưa thấy HUD. Hãy kết nối Miracast trước."); return; }
-        main.removeCallbacksAndMessages(this);
         log("— EXTEND: " + label(app) + " lên HUD —");
         BootGuard.mark(ctx, "đưa " + label(app) + " lên HUD (Extend)");
         if (!launch(launcherIntent(app), d.getDisplayId(), label(app))) {
             warn("Không đưa được " + label(app) + " lên HUD");
             return;
         }
+        main.removeCallbacksAndMessages(this);
+        returning = false;
+        chosenDisplay = d.getDisplayId();
+        preferred = key(d);
         hudApp = app;
         extend = wantExtend = true;
         onHud.remove(app);
@@ -296,13 +331,21 @@ public final class Hud implements DisplayManager.DisplayListener {
     void duplicate() {
         main.removeCallbacksAndMessages(this);
         log("— DUPLICATE —");
+        returning = !onHud.isEmpty();
         long delay = 0;
-        for (String app : onHud) {
-            main.postDelayed(() -> launch(launcherIntent(app), CAR, label(app)), this, delay);
+        for (String app : new ArrayList<>(onHud)) {
+            main.postDelayed(() -> {
+                boolean accepted = launch(launcherIntent(app), CAR, label(app));
+                DisplayRoute.recordReturn(onHud, app, accepted);
+                store();
+            }, this, delay);
             delay += STEP_MS;
         }
-        // Forget them only once they have been moved, in case Extend interrupts the sequence.
-        main.postDelayed(() -> { onHud.clear(); save(); }, this, delay);
+        main.postDelayed(() -> {
+            returning = false;
+            if (!onHud.isEmpty()) warn("Còn " + onHud.size() + " ứng dụng chưa về màn hình xe. Bấm Duplicate để thử lại.");
+            changed();
+        }, this, delay);
         extend = wantExtend = false;
         save();
     }

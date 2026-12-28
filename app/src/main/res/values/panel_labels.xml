@@ -1,0 +1,16 @@
+<resources>
+    <string name="speed_size">Kích thước vòng tròn: %1$d dp</string>
+    <string name="speed_bg">Nền trong suốt (viền mờ)</string>
+    <string name="speed_note">Có thể kéo vòng tròn đến vị trí khác. Chạm vào vòng tròn để mở cài đặt tốc độ. Bật hoặc tắt tự chạy cùng box ở Trang chính.</string>
+    <string name="speed_cal_help">Khi xe chạy đều (từ %1$d km/h), nhờ người ngồi cạnh đọc hai số cùng lúc rồi nhập vào đây để tính hệ số.</string>
+    <string name="speed_cal_apply">TÍNH</string>
+    <string name="speed_cal_result">Hiệu chỉnh theo đồng hồ xe: %1$s</string>
+    <string name="hud_extend">EXTEND\n%1$s</string>
+    <string name="hud_speed">Vòng tốc độ GPS khi Extend\nhiện ở %1$s</string>
+    <string name="hud_vm">VietMap Live khi Extend\nhiện ở %1$s</string>
+    <string name="hud_source">Nguồn VietMap\n%1$s</string>
+    <string name="hud_list">Chọn app cho danh sách khi giữ nút nổi\n%1$s</string>
+    <string name="hud_restore">Nhớ chế độ và app lần trước\n%1$s</string>
+    <string name="hud_preview">Xem trước khi bật Extend và bong bóng VietMap. Căn sao cho thấy trọn viền đỏ của biển bên phải.</string>
+    <string name="hud_crop_setting">%1$s • %2$d%%</string>
+</resources>

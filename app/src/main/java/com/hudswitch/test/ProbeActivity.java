@@ -9,12 +9,12 @@ import android.widget.TextView;
 
 /** Our own window, so we can read which display Android really put it on. */
 public class ProbeActivity extends Activity {
-    static ProbeActivity current;
+    static java.lang.ref.WeakReference<ProbeActivity> current = new java.lang.ref.WeakReference<>(null);
     private TextView text;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        current = this;
+        current = new java.lang.ref.WeakReference<>(this);
         text = new TextView(this);
         text.setGravity(Gravity.CENTER);
         text.setTextSize(32);
@@ -33,7 +33,7 @@ public class ProbeActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (current == this) current = null;
+        if (current.get() == this) current.clear();
         super.onDestroy();
     }
 }

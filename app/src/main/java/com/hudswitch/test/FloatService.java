@@ -77,6 +77,7 @@ public class FloatService extends Service {
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = hud.buttonX(dp(8));
         lp.y = hud.buttonY(dp(300)); // below the speed circle's default place
+        bubble.setOnClickListener(v -> toggle(hud, () -> Picker.show(FloatService.this, true)));
         bubble.setOnTouchListener(new Drag());
         try {
             wm.addView(bubble, lp);
@@ -142,7 +143,7 @@ public class FloatService extends Service {
                     if (moved) { hud.saveButton(lp.x, lp.y); break; }
                     // Use the event's own times: a timer would misread a quick tap as a hold when the box is busy.
                     if (e.getEventTime() - e.getDownTime() >= HOLD_MS) Picker.show(FloatService.this, true);
-                    else toggle(hud, () -> Picker.show(FloatService.this, true));
+                    else v.performClick();
                     break;
             }
             return true;

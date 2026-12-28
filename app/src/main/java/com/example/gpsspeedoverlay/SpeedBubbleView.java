@@ -36,17 +36,21 @@ public class SpeedBubbleView extends View {
     }
 
     public void setSpeedKmh(int speedKmh) {
-        this.speedKmh = Math.max(0, Math.min(speedKmh, 999));
+        int next = Math.max(0, Math.min(speedKmh, 999));
+        if (this.speedKmh == next) return;
+        this.speedKmh = next;
         invalidate();
     }
 
     // Hien "--" thay cho so 0 de khong nham mat GPS voi xe dang dung yen.
     public void setNoSignal() {
+        if (this.speedKmh == NO_SIGNAL) return;
         this.speedKmh = NO_SIGNAL;
         invalidate();
     }
 
     public void setTransparentBackground(boolean transparent) {
+        if (this.transparent == transparent) return;
         this.transparent = transparent;
         invalidate();
     }

@@ -76,22 +76,17 @@ object DiagnosticExporter {
     }
 
     private fun save(context: Context, name: String, text: String): String {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val resolver = context.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
-                put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-            }
-            val uri = checkNotNull(
-                resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-            )
-            checkNotNull(resolver.openOutputStream(uri)).use { it.write(text.toByteArray()) }
-            return "Download/$name"
+        val resolver = context.contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+            put(MediaStore.MediaColumns.MIME_TYPE, "text/plain")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
         }
-        val file = File(checkNotNull(context.getExternalFilesDir(null)), name)
-        file.writeText(text)
-        return file.absolutePath
+        val uri = checkNotNull(
+            resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        )
+        checkNotNull(resolver.openOutputStream(uri)).use { it.write(text.toByteArray()) }
+        return "Download/$name"
     }
 
     private fun shareIntent(context: Context, name: String, text: String): Intent {

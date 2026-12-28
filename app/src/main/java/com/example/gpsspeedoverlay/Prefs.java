@@ -25,21 +25,15 @@ public final class Prefs {
     // Dung Device Protected Storage tren Android 7+ de BootReceiver co the doc
     // cau hinh ngay ca khi LOCKED_BOOT_COMPLETED den truoc luc mo khoa thiet bi.
     private static Context storageContext(Context c) {
-        Context app = c.getApplicationContext();
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            return app.createDeviceProtectedStorageContext();
-        }
-        return app;
+        return c.getApplicationContext().createDeviceProtectedStorageContext();
     }
 
     public static void initializeStorage(Context c) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            Context app = c.getApplicationContext();
-            Context device = app.createDeviceProtectedStorageContext();
-            try {
-                device.moveSharedPreferencesFrom(app, FILE);
-            } catch (Exception ignored) {}
-        }
+        Context app = c.getApplicationContext();
+        Context device = app.createDeviceProtectedStorageContext();
+        try {
+            device.moveSharedPreferencesFrom(app, FILE);
+        } catch (Exception ignored) {}
     }
 
     private static SharedPreferences sp(Context c) {

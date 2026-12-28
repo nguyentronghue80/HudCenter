@@ -66,7 +66,10 @@ object Coordinator {
         if (!updated) step("lời chào") { if (Welcome.showAtBoot(context)) note(context, "Hiện lời chào") }
         holdUntil = SystemClock.elapsedRealtime() + Welcome.bootWaitMs(context)
         step("nút nổi") { FloatService.startAtBoot(context) }
-        if (action == Intent.ACTION_BOOT_COMPLETED) step("kết nối") { connectAtBoot(context) }
+        if (!updated) step("kết nối") {
+            if (action != Intent.ACTION_BOOT_COMPLETED) note(context, "Khởi động nhanh: $action")
+            connectAtBoot(context)
+        }
     }
 
     private fun connectAtBoot(context: Context) {

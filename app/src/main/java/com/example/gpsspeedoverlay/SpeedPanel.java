@@ -13,10 +13,10 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.ScrollView;
-import android.widget.Switch;
+import androidx.appcompat.widget.SwitchCompat;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import com.example.autocast.R;
 import com.hudcenter.app.HomeActivity;
 import com.hudcenter.app.Panel;
 import java.text.DateFormat;
@@ -104,7 +104,7 @@ public final class SpeedPanel extends Panel {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                 int size = 80 + progress;
                 Prefs.setSizeDp(host, size);
-                sizeText.setText("Kích thước vòng tròn: " + size + " dp");
+                sizeText.setText(host.getString(R.string.speed_size, size));
 
                 int pSize = dp(Math.min(size, 150));
                 ViewGroup.LayoutParams p = preview.getLayoutParams();
@@ -118,8 +118,8 @@ public final class SpeedPanel extends Panel {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
-        Switch transparentSwitch = new Switch(host);
-        transparentSwitch.setText("Nền trong suốt (viền mờ)");
+        SwitchCompat transparentSwitch = new SwitchCompat(host);
+        transparentSwitch.setText(R.string.speed_bg);
         transparentSwitch.setTextColor(Color.WHITE);
         transparentSwitch.setTextSize(17);
         transparentSwitch.setChecked(Prefs.isTransparent(host));
@@ -133,7 +133,7 @@ public final class SpeedPanel extends Panel {
         addCalibrationUi(root);
 
         TextView note = new TextView(host);
-        note.setText("Mẹo: có thể kéo vòng tròn sang vị trí bất kỳ. Chạm nhanh vào vòng tròn để mở lại phần cài đặt này. Bật hoặc tắt tự chạy cùng box ở Trang chính.");
+        note.setText(R.string.speed_note);
         note.setTextColor(Color.GRAY);
         note.setTextSize(13);
         note.setPadding(0, dp(14), 0, 0);
@@ -149,8 +149,7 @@ public final class SpeedPanel extends Panel {
         root.addView(calibrationText);
 
         TextView help = new TextView(host);
-        help.setText("Khi xe chạy đều (từ " + MIN_CALIBRATION_SPEED + " km/h), nhờ người ngồi cạnh đọc hai số "
-                + "cùng lúc rồi nhập vào đây, app tự tính hệ số.");
+        help.setText(host.getString(R.string.speed_cal_help, MIN_CALIBRATION_SPEED));
         help.setTextColor(Color.GRAY);
         help.setTextSize(13);
         root.addView(help);
@@ -158,7 +157,7 @@ public final class SpeedPanel extends Panel {
         EditText shownInput = speedInput("Vòng tròn báo");
         EditText carInput = speedInput("Đồng hồ xe báo");
         Button apply = new Button(host);
-        apply.setText("TÍNH");
+        apply.setText(R.string.speed_cal_apply);
         root.addView(row(shownInput, carInput, apply));
         apply.setOnClickListener(v -> {
             int shown = parseSpeed(shownInput);
@@ -204,7 +203,7 @@ public final class SpeedPanel extends Panel {
         int permille = Prefs.getCalibration(host);
         String percent = permille == 0 ? "0%"
                 : String.format(Locale.getDefault(), "%+.1f%%", permille / 10.0);
-        calibrationText.setText("Hiệu chỉnh theo đồng hồ xe: " + percent);
+        calibrationText.setText(host.getString(R.string.speed_cal_result, percent));
     }
 
     private EditText speedInput(String hint) {
