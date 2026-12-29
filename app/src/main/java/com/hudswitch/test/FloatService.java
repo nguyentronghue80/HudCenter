@@ -103,8 +103,7 @@ public class FloatService extends Service {
 
     static void toggle(Hud hud, Runnable pick) {
         if (hud.isExtend()) hud.duplicate();
-        else if (hud.hudApp == null) pick.run();
-        else hud.extend(hud.hudApp);
+        else hud.resumeLast(pick);
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }

@@ -15,6 +15,8 @@ import androidx.core.content.ContextCompat
 import com.hudcenter.app.BootGuard
 import com.hudcenter.app.Coordinator
 import com.hudswitch.test.VietmapMirror
+import com.hudswitch.test.HudWindows
+import com.hudswitch.test.Hud
 
 /**
  * Dich vu Tro nang duy nhat cua app: thao tac tren trang Cast / Bluetooth trong mot phien ket noi,
@@ -33,6 +35,7 @@ class HudAccessibilityService : AccessibilityService() {
 
     // Chi dung cho ban chan doan: ghi lai luc gio he thong bi chinh.
     private var clockReceiver: BroadcastReceiver? = null
+    private var hudWindows: HudWindows? = null
     private var mirror: VietmapMirror? = null
 
     private val scanRunnable = object : Runnable {
@@ -46,6 +49,8 @@ class HudAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         mirror?.close()
         mirror = VietmapMirror(this)
+        hudWindows?.close()
+        hudWindows = HudWindows(this)
         if (BuildConfig.DIAGNOSTIC) {
             DiagnosticRecorder.snapshot(this, "service_connected")
             if (clockReceiver == null) {
@@ -67,7 +72,7 @@ class HudAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        event?.let { mirror?.onEvent(it) }
+        event?.let { mirror?.onEvent(it); hudWindows?.event(it) }
         val hudRelevant = AutoConnectSession.isActive(this) || AutoConnectSession.hasExpired(this)
         val bluetoothRelevant = BluetoothSyncSession.isActive(this) || BluetoothSyncSession.hasExpired(this)
         if (!hudRelevant && !bluetoothRelevant) return
@@ -102,6 +107,8 @@ class HudAccessibilityService : AccessibilityService() {
         clockReceiver?.let { unregisterReceiver(it) }
         clockReceiver = null
         mirror?.close()
+        hudWindows?.close()
+        hudWindows = null
         mirror = null
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -1119,14 +1126,19 @@ class HudAccessibilityService : AccessibilityService() {
                     getString(R.string.post_bt_app_not_found, appName),
                     Toast.LENGTH_LONG
                 ).show()
-                performGlobalAction(GLOBAL_ACTION_HOME)
+                returnHome()
             }
         }, 650L)
     }
 
+    private fun returnHome() {
+        val hud = Hud.get(this)
+        if (hud.isExtend) hud.homeOnCar() else performGlobalAction(GLOBAL_ACTION_HOME)
+    }
+
     private fun closeAllVisibleScreens() {
         handler.postDelayed(
-            { performGlobalAction(GLOBAL_ACTION_HOME) },
+            { returnHome() },
             650L
         )
     }

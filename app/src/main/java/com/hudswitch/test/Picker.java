@@ -38,10 +38,24 @@ final class Picker {
                         (dlg, n) -> hud.extend(component(shown.get(n))))
                 .setNegativeButton("Đóng", null);
         if (overlay) b.setNeutralButton("Mở cài đặt hiển thị", (dlg, n) -> hud.openController());
+        if (overlay && hud.isExtend()) b.setPositiveButton("Home trên xe", (dlg, n) -> hud.homeOnCar());
         present(b.create(), overlay);
     }
 
     /** Settings: tick the apps that the short list should contain. Each tap is saved at once. */
+    static void chooseDefault(Context base) {
+        if (open != null && open.isShowing()) return;
+        Context c = themed(base);
+        Hud hud = Hud.get(c);
+        List<ResolveInfo> all = installed(c);
+        present(new AlertDialog.Builder(c)
+                .setTitle("Ứng dụng dự phòng khi không mở được ứng dụng gần nhất")
+                .setAdapter(new Rows(c, android.R.layout.simple_list_item_1, all, 76, 48, 20),
+                        (dlg, n) -> hud.setDefault(component(all.get(n))))
+                .setNeutralButton("Bỏ chọn", (dlg, n) -> hud.setDefault(null))
+                .setNegativeButton("Đóng", null).create(), false);
+    }
+
     static void choose(Context base) {
         if (open != null && open.isShowing()) return;
         Context c = themed(base);

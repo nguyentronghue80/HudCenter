@@ -88,6 +88,7 @@ public final class Hud implements DisplayManager.DisplayListener {
         ctx = c;
         prefs = c.getSharedPreferences("hud", Context.MODE_PRIVATE);
         hudApp = prefs.getString("hudApp", null);
+        defaultApp = prefs.getString("defaultApp", hudApp);
         listed.addAll(prefs.getStringSet("listed", Collections.emptySet()));
         speedOnHud = prefs.getBoolean("speedOnHud", true);
         autoStart = prefs.getBoolean("autoStart", true);
@@ -112,11 +113,11 @@ public final class Hud implements DisplayManager.DisplayListener {
 
     private void scheduleRestore() {
         main.removeCallbacks(restoreExtend);
-        if (restore && wantExtend && !extend && hudApp != null && hudDisplay() != null) main.postDelayed(restoreExtend, RESTORE_MS);
+        if (restore && wantExtend && !extend && (hudApp != null || defaultApp != null) && hudDisplay() != null) main.postDelayed(restoreExtend, RESTORE_MS);
     }
 
     private void restoreExtend() {
-        if (!restore || !wantExtend || extend || hudApp == null || hudDisplay() == null) return;
+        if (!restore || !wantExtend || extend || (hudApp == null && defaultApp == null) || hudDisplay() == null) return;
         if (BootGuard.isSafeMode(ctx)) { log("Chế độ an toàn: không tự vào Extend"); return; }
         // HUD, then Bluetooth, then Extend: the connection part may still be tapping through Settings.
         if (Coordinator.isConnecting(ctx)) {
@@ -129,7 +130,7 @@ public final class Hud implements DisplayManager.DisplayListener {
         if (now - restoreWindow > RESTORE_WINDOW_MS) { restoreWindow = now; restores = 0; }
         if (++restores > MAX_RESTORES) { log("HUD chập chờn: tạm ngừng tự vào Extend"); return; }
         log("Lập lại chế độ lần trước");
-        extend(hudApp);
+        resumeLast(null);
     }
 
     /** Opens our own screen, always on the touch display. */
@@ -154,6 +155,8 @@ public final class Hud implements DisplayManager.DisplayListener {
         if (id == chosenDisplay) {
             chosenDisplay = -1;
             if (extend) {
+                if (windows != null) windows.reset();
+                main.removeCallbacks(homeRetry);
                 main.removeCallbacksAndMessages(this);
                 extend = false;
             }
@@ -186,7 +189,7 @@ public final class Hud implements DisplayManager.DisplayListener {
         editor.putInt("sourceV6", vietMode).putBoolean("speedOnHud", speedOnHud).putBoolean("autoStart", autoStart)
                 .putInt("vietMode", vietMode).putBoolean("vietmapOnHud", vietmapOnHud).putBoolean("restore", restore).putBoolean("wantExtend", wantExtend)
                 .putString("displayKey", preferred).putInt("displayId", chosenDisplay)
-                .putString("hudApp", hudApp).putBoolean("extend", extend)
+                .putString("defaultApp", defaultApp).putString("hudApp", hudApp).putBoolean("extend", extend)
                 .putString("onHud", String.join("\n", onHud)).putInt("boot", bootCount()).apply();
         changed();
     }
@@ -221,7 +224,77 @@ public final class Hud implements DisplayManager.DisplayListener {
     public boolean isAutoStart() { return autoStart; }
     public void setAutoStart(boolean on) { autoStart = on; save(); }
     public String logText() { return log.toString(); }
-    public String hudAppLabel() { return hudApp == null ? null : label(hudApp); }
+    HudWindows windows;
+    private String defaultApp;
+    int activeDisplay() { return extend ? chosenDisplay : -1; }
+    static String packageOf(String app) {
+        ComponentName c = app == null ? null : ComponentName.unflattenFromString(app);
+        return c == null ? null : c.getPackageName();
+    }
+
+    private boolean available(String app) {
+        if (packageOf(app) == null) return false;
+        try {
+            android.content.pm.ActivityInfo info = ctx.getPackageManager().getActivityInfo(
+                    ComponentName.unflattenFromString(app), 0);
+            return info.enabled && info.exported && info.applicationInfo.enabled;
+        } catch (PackageManager.NameNotFoundException | SecurityException e) { return false; }
+    }
+
+    String defaultLabel() { return available(defaultApp) ? label(defaultApp) : "Chưa chọn"; }
+    void setDefault(String app) {
+        defaultApp = app == null ? "" : app;
+        store();
+        scheduleRestore();
+    }
+
+    private List<String> options() {
+        return HudFlow.candidates(hudApp, defaultApp, this::available);
+    }
+
+    void resumeLast(Runnable pick) {
+        if (hudDisplay() == null) { warn("Hãy kết nối HUD trước khi chuyển Extend"); return; }
+        for (String app : options()) if (project(app)) return;
+        if (pick != null) pick.run();
+        else log("Chưa có ứng dụng HUD khả dụng");
+    }
+
+    void rememberFront(String component) {
+        if (!extend || component == null || component.equals(hudApp) || !available(component)) return;
+        hudApp = component;
+        onHud.remove(component);
+        onHud.add(component);
+        store();
+    }
+
+    public void homeOnCar() {
+        if (extend && windows != null) rememberFront(windows.front(chosenDisplay));
+        Intent home = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (!launch(home, CAR, "Home")) {
+            warn("Box không cho mở Home trên màn hình xe");
+            return;
+        }
+        if (extend && windows != null && android.os.Build.VERSION.SDK_INT >= 30) {
+            windows.requestedHome();
+        } else if (extend) {
+            main.removeCallbacks(homeRetry);
+            main.postDelayed(homeRetry, 650);
+        }
+    }
+
+    private final Runnable homeRetry = this::restoreAfterHome;
+    void restoreAfterHome() {
+        if (!extend || hudDisplay() == null || !available(hudApp)) return;
+        log("Home trên xe • khôi phục " + label(hudApp) + " trên HUD");
+        launch(launcherIntent(hudApp), chosenDisplay, label(hudApp));
+    }
+
+    @androidx.annotation.Nullable
+    public String hudAppLabel() {
+        List<String> apps = options();
+        return apps.isEmpty() ? null : label(apps.get(0));
+    }
     public void toggle(Context activity) { FloatService.toggle(this, () -> Picker.show(activity, false)); }
 
     Display[] displays() { return ctx.getSystemService(DisplayManager.class).getDisplays(); }
@@ -303,20 +376,25 @@ public final class Hud implements DisplayManager.DisplayListener {
 
     /** Shows one app on the HUD; the car screen falls back to whatever was underneath it. */
     void extend(String app) {
+        if (!project(app)) warn("Không đưa được " + label(app) + " lên HUD");
+    }
+
+    private boolean project(String app) {
         Display d = hudDisplay();
-        if (d == null) { warn("Chưa thấy HUD. Hãy kết nối Miracast trước."); return; }
+        if (d == null || !available(app)) return false;
         log("— EXTEND: " + label(app) + " lên HUD —");
         BootGuard.mark(ctx, "đưa " + label(app) + " lên HUD (Extend)");
         if (!launch(launcherIntent(app), d.getDisplayId(), label(app))) {
-            warn("Không đưa được " + label(app) + " lên HUD");
-            return;
+            return false;
         }
         main.removeCallbacksAndMessages(this);
+        main.removeCallbacks(homeRetry);
         returning = false;
         chosenDisplay = d.getDisplayId();
         preferred = key(d);
         hudApp = app;
         extend = wantExtend = true;
+        if (windows != null) windows.started();
         onHud.remove(app);
         onHud.add(app);
         store();
@@ -325,29 +403,47 @@ public final class Hud implements DisplayManager.DisplayListener {
             syncOverlays();
             if (extend && speedOnHud) Coordinator.note(ctx, "Vòng tốc độ sang HUD");
         }, this, OVERLAY_MS);
+        return true;
     }
 
     /** Empties the HUD so Android mirrors again. The current HUD app is moved last, so it ends on top. */
     void duplicate() {
+        if (returning) return;
         main.removeCallbacksAndMessages(this);
+        main.removeCallbacks(restoreExtend);
+        main.removeCallbacks(homeRetry);
+        if (windows != null) {
+            if (extend) rememberFront(windows.front(chosenDisplay));
+            windows.reset();
+        }
+        String front = extend && available(hudApp) ? hudApp : null;
+        List<String> order = HudFlow.returnOrder(onHud, front);
         log("— DUPLICATE —");
-        returning = !onHud.isEmpty();
+        returning = !order.isEmpty();
+        extend = wantExtend = false;
+        save();
         long delay = 0;
-        for (String app : new ArrayList<>(onHud)) {
+        for (String app : order) {
             main.postDelayed(() -> {
-                boolean accepted = launch(launcherIntent(app), CAR, label(app));
+                boolean accepted = !available(app) || launch(launcherIntent(app), CAR, label(app));
                 DisplayRoute.recordReturn(onHud, app, accepted);
                 store();
             }, this, delay);
             delay += STEP_MS;
         }
         main.postDelayed(() -> {
+            // Only retry if an earlier returned task or our own panel still covers it.
+            String visible = windows == null ? null : windows.carPackage();
+            if (front != null && visible != null && !visible.equals(packageOf(front))
+                    && (visible.equals(ctx.getPackageName()) || order.stream().anyMatch(a -> visible.equals(packageOf(a))))) {
+                if (launch(launcherIntent(front), CAR, label(front))) onHud.remove(front);
+                else if (!onHud.contains(front)) onHud.add(front);
+                store();
+            }
             returning = false;
             if (!onHud.isEmpty()) warn("Còn " + onHud.size() + " ứng dụng chưa về màn hình xe. Bấm Duplicate để thử lại.");
             changed();
         }, this, delay);
-        extend = wantExtend = false;
-        save();
     }
 
     static List<String> names(Display[] ds) {

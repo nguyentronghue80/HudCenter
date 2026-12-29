@@ -30,7 +30,7 @@ public final class DisplayPanel extends Panel {
     private Hud hud;
     private LinearLayout root, displayList;
     private TextView verdict, logView;
-    private Button vmMode, calibrate;
+    private Button vmMode, calibrate, fallback;
     private TextView vmStatus;
     private Button duplicate, extend, pickHud, floating, speed, vietmap, restore, access, shortList;
     private TextView overlayNote;
@@ -56,13 +56,14 @@ public final class DisplayPanel extends Panel {
 
         heading("2. Chế độ hiển thị");
         duplicate = button("DUPLICATE\nHUD giống màn hình xe", v -> hud.duplicate());
-        extend = button("", v -> {
-            if (hud.hudApp == null) Picker.show(host, false); else hud.extend(hud.hudApp);
-        });
+        extend = button("", v -> hud.resumeLast(() -> Picker.show(host, false)));
         row(duplicate, extend);
         pickHud = button("Chọn app khác cho HUD", v -> Picker.show(host, false));
         floating = button("", v -> toggleFloat());
         row(pickHud, floating);
+        fallback = button("", v -> Picker.chooseDefault(host));
+        row(fallback, button(host.getString(R.string.hud_home_car), v -> hud.homeOnCar()));
+        text(15).setText(R.string.hud_last_app);
 
         heading("3. Cài đặt (bấm để đổi)");
         shortList = button("", v -> Picker.choose(host));
@@ -94,7 +95,7 @@ public final class DisplayPanel extends Panel {
         vmStatus = text(15);
         row(restore);
         overlayNote = text(15);
-        access = button("Bật quyền Trợ năng cho VietMap", v -> host.explainAccessibility());
+        access = button("Bật Trợ năng cho HUD Center", v -> host.explainAccessibility());
         row(access);
 
         heading("4. Âm thanh");
@@ -137,7 +138,9 @@ public final class DisplayPanel extends Panel {
                 ? "Chưa xác định được HUD. Kết nối Miracast hoặc chọn đúng màn hình trong danh sách trên."
                 : "Đã thấy màn hình thứ hai. Bấm KIỂM TRA HUD để thử.");
         verdict.setTextColor(target == null ? Color.rgb(255, 183, 77) : Color.rgb(129, 199, 132));
-        extend.setText(host.getString(R.string.hud_extend, hud.hudApp == null ? "Chọn app cho HUD" : hud.label(hud.hudApp) + " trên HUD"));
+        String next = hud.hudAppLabel();
+        extend.setText(host.getString(R.string.hud_extend, next == null ? "Chọn app cho HUD" : next + " trên HUD"));
+        fallback.setText(host.getString(R.string.hud_default_app, hud.defaultLabel()));
         duplicate.setText(hud.needsRetry() ? "DUPLICATE\nThử lại chuyển ứng dụng" : "DUPLICATE\nHUD giống màn hình xe");
         mark(duplicate, !hud.isExtend() && !hud.needsRetry());
         mark(extend, hud.isExtend());
@@ -152,10 +155,10 @@ public final class DisplayPanel extends Panel {
         restore.setText(host.getString(R.string.hud_restore, hud.restore ? "BẬT" : "TẮT"));
         mark(vietmap, hud.vietmapOnHud);
         mark(restore, hud.restore);
-        boolean needAccess = hud.vietmapOnHud && VietmapMirror.instance == null;
+        boolean needAccess = hud.windows == null;
         access.setVisibility(needAccess ? View.VISIBLE : View.GONE);
         mark(speed, hud.speedOnHud);
-        String note = (needAccess ? "VietMap Live cần quyền Trợ năng để chiếu lên HUD.\n" : "") + (hud.autoStart && !Settings.canDrawOverlays(host)
+        String note = (needAccess ? host.getString(R.string.hud_access_note) + "\n" : "") + (hud.autoStart && !Settings.canDrawOverlays(host)
                 ? "Để tự khởi động, hãy bấm \"Bật nút nổi\" và cấp quyền hiển thị trên ứng dụng khác." : "");
         overlayNote.setText(note.trim());
         overlayNote.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);

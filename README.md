@@ -1,23 +1,25 @@
-# HUD Center 0.7 • Sửa lỗi GPS, màn hình và khởi động
+# HUD Center 0.8 • Duplicate, Extend và Home trên xe
 
-Cài cập nhật HudCenter_v0_7.apk trên bản 0.6 cùng chữ ký. Không gỡ ứng dụng để giữ cài đặt. Bản 0.6 vẫn ở D:/Android APK/HudCenter_v0_6. Android có thể không cho phép hạ phiên bản trực tiếp.
+Cài cập nhật APK lên bản 0.7 có cùng chữ ký. Bật Trợ năng của HUD Center để nhận biết ứng dụng trên HUD và phản ứng với Home của hệ thống. Tính năng quan sát nhiều màn hình dùng Android 11 trở lên. Bản cũ vẫn nằm trong HudCenter_v0_7.
 
-## Thay đổi
+## Sử dụng
 
-- GPS tính tuổi dữ liệu theo thời điểm đo. Bỏ mẫu trùng, lùi thời gian, đến từ tương lai hoặc cũ từ 3,5 giây. Hiện -- khi hết hạn. Chỉ tính tốc độ từ quãng đường khi cả hai điểm có sai số tối đa 30 m, quãng dịch chuyển vượt ngưỡng nhiễu và thời gian đủ dài. Hạn chế bước nhảy tăng tốc bất thường khi GPS thiếu tốc độ. Không vẽ lại khi con số giữ nguyên.
-- Duplicate lưu riêng từng ứng dụng chưa gửi được lệnh về màn hình xe. Nhấn lại Duplicate để thử lại. Android có thể chấp nhận lệnh nhưng firmware vẫn tự quyết định vị trí thực của cửa sổ.
-- Extend ghi nhớ tên, loại và ID màn hình. Khi mất HUD, đưa lớp phủ về xe. Khi kết nối lại với ID mới, chỉ tự chọn nếu có một màn hình khớp. Nếu nhiều màn hình cùng tên hoặc đổi tên, chọn thủ công tại Hiển thị. Nếu đang Extend, về Duplicate trước khi đổi màn hình.
-- Xử lý tín hiệu QUICKBOOT_POWERON khi hệ thống đã mở khóa, giữ kiểm tra quyền và chế độ an toàn. Bỏ qua tín hiệu trùng trong 90 giây của cùng phiên khởi động. Cập nhật ứng dụng không tự chạy quy trình kết nối. Phụ thuộc tín hiệu mà firmware phát.
-- Xử lý trường hợp mất quyền Bluetooth, HUD bị rút lúc tạo lớp phủ và GPS không đăng ký được. Giới hạn độ dài nhật ký hiển thị. Giữ thiết lập Căn biển và cách vẽ biển của 0.6.
+- **Duplicate** chuyển các ứng dụng HUD về xe, đưa ứng dụng trên cùng về cuối cùng để nó nổi lên trước. Khi phát hiện một cửa sổ vừa chuyển hoặc HUD Center vẫn che nó, ứng dụng thử đưa nó lên trước thêm một lần. Các lớp phủ GPS và nút nổi vẫn hoạt động theo cài đặt.
+- **Extend** ưu tiên ứng dụng gần nhất trên HUD. Nếu ứng dụng đó đã bị gỡ, bị tắt hoặc lệnh mở thất bại thì thử ứng dụng dự phòng. Nếu cả hai không mở được, thao tác Extend thủ công hiện danh sách chọn. Nút Chọn app khác cho HUD luôn cho phép chọn trực tiếp.
+- **Hiển thị → Ứng dụng dự phòng** đặt sẵn ứng dụng mà không chuyển màn hình. Lần nâng cấp đầu dùng ứng dụng HUD đã lưu từ 0.7 làm lựa chọn dự phòng ban đầu. Chọn Bỏ chọn nếu không muốn dùng dự phòng.
+- **Home trên xe** có tại Trang chính khi Extend, trong Hiển thị và trong menu nhấn giữ nút nổi khi Extend. Nút này gửi lệnh Home đến màn hình xe. Với phím Home hệ thống, HUD Center dựa vào thay đổi cửa sổ do Android báo. Nếu trình khởi chạy thay ứng dụng HUD, phần mềm thử khôi phục một lần sau khi chuyển cảnh.
+- Phần theo dõi chỉ xét tên gói ứng dụng, loại cửa sổ và màn hình. Không dùng ảnh hay đọc chữ để xác định ứng dụng. Cơ chế cắt biển VietMap riêng vẫn theo thiết lập 0.6 và 0.7.
 
-## Kiểm tra trên box khi xe đang đỗ
+## Kiểm tra khi xe đang đỗ
 
-1. Kiểm tra Trợ năng, vòng tốc độ và phần Căn biển sau cập nhật. Nếu GPS mất tín hiệu, kiểm tra dấu -- rồi thử lại khi có tín hiệu.
-2. Chọn Extend, mở hai ứng dụng lần lượt, về Duplicate. Nếu nút báo Thử lại, bấm để chuyển riêng ứng dụng còn lại.
-3. Ngắt HUD khi còn màn hình phụ khác. Kiểm tra vòng tốc độ về màn hình xe và biển không chuyển nhầm. Nối lại HUD, đợi kết nối ổn định.
-4. Thử khởi động bình thường và khởi động nhanh. Mở Nhật ký để kiểm tra chỉ có một lần yêu cầu kết nối trong mỗi lần bật máy.
+1. Chọn ứng dụng dự phòng khác Maps, rồi chọn Maps cho HUD. Khi Extend, mở ứng dụng khác trên xe và bấm Duplicate. Kiểm tra Maps nằm trước ứng dụng kia trên xe.
+2. Bấm Extend từ nút nổi. Maps phải trở lại HUD. Chọn một ứng dụng HUD khác, lặp lại Duplicate và Extend, kiểm tra ứng dụng mới được nhớ.
+3. Bấm phím Home hệ thống khi Extend. Kiểm tra launcher ở màn hình xe và ứng dụng đang chạy vẫn ở HUD. Thử thêm nút Home trên xe. Xem mục Hiển thị → Kết quả nếu firmware không làm đúng.
+4. Thử chuyển nhanh giữa các chế độ. Kiểm tra không có lệnh cũ chạy sau khi đã về Duplicate hoặc tháo HUD.
 
-Chưa xác minh trên ApplePie Rocket hoặc HUD vật lý. Kiểm thử tự động dùng dữ liệu mô phỏng và kiểm tra logic. Không dùng kết quả đó để kết luận độ chính xác thực địa hoặc mức tiết kiệm tài nguyên.
+## Giới hạn
+
+Android Box quyết định ứng dụng được mở ở màn hình nào. Một số launcher ẩn danh sách cửa sổ, không báo Home hoặc ép đồng bộ hai màn hình. Nếu thiếu thông tin, HUD Center dùng ứng dụng đã ra lệnh mở gần nhất. Tùy ứng dụng, Android có thể tạo lại màn hình thay vì giữ nguyên nội dung. Không thể đảm bảo khôi phục đúng từng trang hoặc phiên phát. Chưa thử trên ApplePie Rocket và HUD thực tế.
 
 ## Hướng dẫn căn biển từ bản 0.6
 

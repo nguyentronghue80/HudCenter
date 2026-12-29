@@ -73,6 +73,8 @@ class MainPanel(host: HomeActivity) : Panel(host) {
             else "Đang DUPLICATE · bấm để EXTEND" + (display.hudAppLabel()?.let { " ($it)" } ?: "")
         ) { display.toggle(host) }
 
+        if (display.isExtend) button("Home trên xe") { display.homeOnCar() }
+
         val missing = host.permissions.items().filterNot { it.granted }
         heading("Quyền")
         if (missing.isEmpty()) {
