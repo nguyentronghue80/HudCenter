@@ -270,6 +270,7 @@ public class SpeedOverlayService extends Service {
         if (bubbleView == null || params == null || windowManager == null) return;
         try {
             applySizeAndPosition();
+            bubbleView.setClockEnabled(Prefs.showClock(this));
             bubbleView.setTransparentBackground(Prefs.isTransparent(this));
             calibrationPermille = Prefs.getCalibration(this);
             showSpeed();

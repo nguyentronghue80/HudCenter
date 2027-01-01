@@ -118,6 +118,18 @@ public final class SpeedPanel extends Panel {
             @Override public void onStopTrackingTouch(SeekBar seekBar) {}
         });
 
+        SwitchCompat clockSwitch = new SwitchCompat(host);
+        clockSwitch.setText(R.string.speed_clock);
+        clockSwitch.setTextColor(Color.WHITE);
+        clockSwitch.setTextSize(17);
+        clockSwitch.setChecked(Prefs.showClock(host));
+        root.addView(clockSwitch, lpMatch(dp(54)));
+        clockSwitch.setOnCheckedChangeListener((button, checked) -> {
+            Prefs.setShowClock(host, checked);
+            preview.setClockEnabled(checked);
+            refreshOverlayIfEnabled();
+        });
+
         SwitchCompat transparentSwitch = new SwitchCompat(host);
         transparentSwitch.setText(R.string.speed_bg);
         transparentSwitch.setTextColor(Color.WHITE);

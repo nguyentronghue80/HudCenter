@@ -46,6 +46,11 @@ public final class Prefs {
     public static boolean isAutoStart(Context c) { return sp(c).getBoolean(KEY_AUTO_START, true); }
     public static void setAutoStart(Context c, boolean value) { sp(c).edit().putBoolean(KEY_AUTO_START, value).apply(); }
 
+    public static boolean showClock(Context c) { return sp(c).getBoolean("show_clock", true); }
+    public static void setShowClock(Context c, boolean value) {
+        sp(c).edit().putBoolean("show_clock", value).apply();
+    }
+
     public static boolean isTransparent(Context c) { return sp(c).getBoolean(KEY_TRANSPARENT, true); }
     public static void setTransparent(Context c, boolean value) { sp(c).edit().putBoolean(KEY_TRANSPARENT, value).apply(); }
 

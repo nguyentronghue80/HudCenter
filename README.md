@@ -1,3 +1,11 @@
+# HUD Center 0.9 • Giờ hiện tại trong vòng tốc độ GPS
+
+Cài cập nhật lên 0.8. Giờ hiển thị mặc định ở phía trên tốc độ theo dạng HH:mm (24 giờ). Mục Tốc độ → Hiện giờ trong vòng tốc độ (24 giờ) cho phép bật hoặc tắt và xem trước. Khi tắt, vòng tốc độ trở về bố cục 0.8.
+
+Giờ lấy từ đồng hồ và múi giờ hệ thống của box. Nếu sai giờ, kiểm tra Ngày và giờ trên box. Đồng hồ cập nhật khi đổi phút, chỉnh giờ, đổi múi giờ và bật lại màn hình. Khi mất GPS, phần tốc độ hiện -- còn giờ vẫn hiển thị. Giờ đi cùng vòng tròn trên màn hình xe và HUD. Không cần thêm quyền.
+
+Kiểm tra trên box khi xe đỗ bằng cách xem giờ qua một lần đổi phút, thử Duplicate và Extend rồi tắt và bật lại tùy chọn. Hình trong reports/ClockPreview.png là mô phỏng bố cục với phông Arial. Kích thước và độ nét thực tế phụ thuộc thiết bị.
+
 # HUD Center 0.8 • Duplicate, Extend và Home trên xe
 
 Cài cập nhật APK lên bản 0.7 có cùng chữ ký. Bật Trợ năng của HUD Center để nhận biết ứng dụng trên HUD và phản ứng với Home của hệ thống. Tính năng quan sát nhiều màn hình dùng Android 11 trở lên. Bản cũ vẫn nằm trong HudCenter_v0_7.

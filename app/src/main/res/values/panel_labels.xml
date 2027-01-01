@@ -1,5 +1,6 @@
 <resources>
     <string name="speed_size">Kích thước vòng tròn: %1$d dp</string>
+    <string name="speed_clock">Hiện giờ trong vòng tốc độ (24 giờ)</string>
     <string name="speed_bg">Nền trong suốt (viền mờ)</string>
     <string name="speed_note">Có thể kéo vòng tròn đến vị trí khác. Chạm vào vòng tròn để mở cài đặt tốc độ. Bật hoặc tắt tự chạy cùng box ở Trang chính.</string>
     <string name="speed_cal_help">Khi xe chạy đều (từ %1$d km/h), nhờ người ngồi cạnh đọc hai số cùng lúc rồi nhập vào đây để tính hệ số.</string>
